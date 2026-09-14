@@ -1,0 +1,8 @@
+# Tanish Arora — Portfolio
+# https://tanisharora.is-a.dev/
+
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://tanisharora.is-a.dev/sitemap.xml

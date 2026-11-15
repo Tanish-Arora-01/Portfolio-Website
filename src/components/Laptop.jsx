@@ -56,6 +56,8 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
   const screenTexture = useTexture("/wallpaper.jpeg");
   // If the image looks upside down, change this to false
   screenTexture.flipY = true;
+  // The wallpaper is a regular sRGB image; without this it renders washed out.
+  screenTexture.colorSpace = THREE.SRGBColorSpace;
 
   useEffect(() => {
     let screen = null;
@@ -82,10 +84,14 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
         screen.userData.scrollMaterial = true;
       }
       const mat = screen.material;
-      mat.map = screenTexture;
+      // Behave like a backlit display: the image comes only from emission,
+      // with just a faint glass reflection on top.
+      mat.map = null;
+      mat.color = new THREE.Color(0x000000);
       mat.emissiveMap = screenTexture;
       mat.emissive = new THREE.Color(0xffffff);
-      mat.emissiveIntensity = 0.8;
+      mat.emissiveIntensity = 1;
+      mat.envMapIntensity = 0.15;
       mat.transparent = true;
       mat.needsUpdate = true;
 

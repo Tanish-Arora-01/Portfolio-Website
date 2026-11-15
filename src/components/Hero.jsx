@@ -1,4 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { Link } from "react-scroll";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { SiLeetcode } from "react-icons/si";
@@ -8,6 +16,30 @@ import SpotlightButton from "./SpotlightButton";
 
 const Hero = () => {
   const [isDesktop, setIsDesktop] = useState(false);
+  const sectionRef = useRef(null);
+  const screenContentRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+
+  // Scroll progress through the pinned desktop hero (0 at the top, 1 when it unpins).
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end end"],
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 30,
+    mass: 0.4,
+    restDelta: 0.0001,
+  });
+  const staticProgress = useMotionValue(0);
+  const progress = reduceMotion ? staticProgress : smoothProgress;
+
+  const textOpacity = useTransform(progress, [0, 0.14], [1, 0]);
+  const textX = useTransform(progress, [0, 0.2], [0, -120]);
+  const textFilter = useTransform(progress, [0, 0.16], ["blur(0px)", "blur(6px)"]);
+  const textPointer = useTransform(progress, (v) => (v > 0.08 ? "none" : "auto"));
+  const hintOpacity = useTransform(progress, [0, 0.04], [1, 0]);
+  const screenOpacity = useTransform(progress, [0.6, 0.74], [0, 1]);
 
   useEffect(() => {
     const setAppHeight = () => {
@@ -43,17 +75,60 @@ const Hero = () => {
 
   return (
     <section
+      ref={sectionRef}
       name="home"
-      className="w-full text-text overflow-hidden relative"
-      style={{ height: "100svh" }}
+      className={`relative h-svh w-full overflow-clip text-text ${
+        reduceMotion ? "" : "lg:h-[340svh]"
+      }`}
     >
-      {/* Desktop Hero — kept as-is, including the laptop model. */}
-      <div
-        className="hidden lg:flex max-w-screen-xl mx-auto px-6 flex-col md:flex-row items-center justify-between relative z-10"
-        style={{ height: "100svh" }}
-      >
+      {/* Desktop Hero — pinned while scrolling: the laptop centres, then the
+          camera dives into its screen, where the rest of the site continues. */}
+      <div className="relative hidden h-full lg:block">
+        <div className="sticky top-0 h-svh w-full overflow-hidden">
+          {/* Shown "on" the laptop display: sits behind the canvas and is only
+              visible through the screen portal. */}
+          <motion.div
+            aria-hidden="true"
+            style={{ opacity: screenOpacity }}
+            className="pointer-events-none absolute inset-0 z-0"
+          >
+            <div
+              ref={screenContentRef}
+              className="absolute inset-0 flex origin-center flex-col items-center justify-center px-6 text-center will-change-transform"
+            >
+              <span className="mb-6 font-mono text-xs font-semibold uppercase tracking-[0.35em] text-indigo-600">
+                ~/tanish-arora
+              </span>
+              <p className="text-7xl font-semibold tracking-tighter text-slate-900 xl:text-8xl">
+                Step inside<span className="text-indigo-600">.</span>
+              </p>
+              <p className="mt-6 max-w-md text-lg font-light text-slate-500">
+                Everything I build lives in here — keep scrolling.
+              </p>
+              <span className="mt-10 h-12 w-px bg-gradient-to-b from-indigo-500 to-transparent" />
+            </div>
+          </motion.div>
+
+          {/* 3D laptop, full viewport */}
+          <div
+            style={{ animation: "fadeIn 0.8s ease forwards", animationDelay: "0.4s" }}
+            className="pointer-events-none absolute inset-0 z-10 opacity-0"
+          >
+            {isDesktop && (
+              <Laptop
+                progress={progress}
+                screenContentRef={screenContentRef}
+                reduceMotion={reduceMotion}
+              />
+            )}
+          </div>
+
+          <div className="pointer-events-none relative z-20 mx-auto flex h-full max-w-screen-xl items-center px-6">
         {/* TEXT SIDE */}
-        <div className="w-full lg:w-1/2 mt-20 md:mt-0">
+        <motion.div
+          style={{ opacity: textOpacity, x: textX, filter: textFilter, pointerEvents: textPointer }}
+          className="w-full lg:w-1/2"
+        >
           {/* Original Text Styles Preserved, Animated via CSS */}
           <p
             style={{ animation: 'fadeSlideUp 0.6s ease forwards' }}
@@ -126,14 +201,19 @@ const Hero = () => {
               </a>
             </div>
           </div>
-        </div>
+        </motion.div>
+          </div>
 
-        {/* 3D SIDE (Unchanged layout, but CSS animated) */}
-        <div
-          style={{ animation: 'fadeScaleIn 0.8s ease forwards', animationDelay: '0.4s' }}
-          className="opacity-0 hidden lg:flex lg:w-1/2 h-[520px] xl:h-full justify-center items-center"
-        >
-          {isDesktop && <Laptop />}
+          {/* Scroll cue */}
+          <motion.div
+            style={{ opacity: hintOpacity }}
+            className="pointer-events-none absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-3 text-slate-500"
+          >
+            <span className="font-mono text-[10px] uppercase tracking-[0.3em]">Scroll to step inside</span>
+            <span className="flex h-9 w-5 justify-center rounded-full border border-slate-400/70 pt-1.5">
+              <span className="h-2 w-px animate-bounce bg-slate-500" />
+            </span>
+          </motion.div>
         </div>
       </div>
 

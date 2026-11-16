@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   AnimatePresence,
@@ -81,7 +81,7 @@ const projects = [
 const EASE = [0.22, 1, 0.36, 1];
 
 /* Cover image with title, date and headline metrics. */
-const ProjectMedia = ({ project, className }) => (
+const ProjectMedia = ({ project, className, status }) => (
   <div className={cn("relative overflow-hidden bg-slate-900", className)}>
     <AnimatePresence initial={false}>
       <motion.img
@@ -98,9 +98,22 @@ const ProjectMedia = ({ project, className }) => (
     </AnimatePresence>
     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent" />
 
-    <span className="absolute right-4 top-4 rounded-full bg-white/85 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-700 backdrop-blur-md">
-      {project.date}
-    </span>
+    <div className="absolute right-4 top-4 flex items-center gap-2">
+      {status && (
+        <span
+          className={cn(
+            "flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] backdrop-blur-md transition-colors",
+            status === "selected" ? "bg-indigo-600 text-white" : "bg-slate-950/45 text-white/90"
+          )}
+        >
+          <span className={cn("h-1.5 w-1.5 rounded-full", status === "selected" ? "bg-white" : "bg-white/60")} />
+          {status === "selected" ? "Selected" : "Preview · click to select"}
+        </span>
+      )}
+      <span className="rounded-full bg-white/85 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-700 backdrop-blur-md">
+        {project.date}
+      </span>
+    </div>
 
     <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
       {/* Keyed remount replays the entrance; robust to fast hover changes. */}
@@ -141,8 +154,8 @@ const ProjectMedia = ({ project, className }) => (
   </div>
 );
 
-/* Highlights, stack and links. */
-const ProjectDetail = ({ project }) => (
+/* Highlights and stack. */
+const ProjectPoints = ({ project }) => (
   <div>
     <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">
       What I built
@@ -164,7 +177,7 @@ const ProjectDetail = ({ project }) => (
       ))}
     </ol>
 
-    <div className="mt-6 flex flex-wrap gap-1.5">
+    <div className="mt-5 flex flex-wrap gap-1.5">
       {project.tech.map((tech, i) => (
         <motion.span
           key={tech}
@@ -177,8 +190,12 @@ const ProjectDetail = ({ project }) => (
         </motion.span>
       ))}
     </div>
+  </div>
+);
 
-    <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-900/10 pt-5">
+/* Code / demo links. */
+const ProjectActions = ({ project }) => (
+    <div className="flex flex-wrap items-center gap-3">
       <a
         href={project.github}
         target="_blank"
@@ -204,20 +221,43 @@ const ProjectDetail = ({ project }) => (
         </span>
       )}
     </div>
+);
+
+const ProjectDetail = ({ project }) => (
+  <div>
+    <ProjectPoints project={project} />
+    <div className="mt-6 border-t border-slate-900/10 pt-5">
+      <ProjectActions project={project} />
+    </div>
   </div>
 );
 
-/* Desktop: sticky showcase card that tilts toward the pointer. */
-const Showcase = ({ project }) => {
+/* Desktop: showcase card, capped to the viewport height, that tilts toward the pointer. */
+const Showcase = ({ project, selected }) => {
   const rotateX = useSpring(useMotionValue(0), { stiffness: 150, damping: 20 });
   const rotateY = useSpring(useMotionValue(0), { stiffness: 150, damping: 20 });
+  const bodyRef = useRef(null);
+  const [canScroll, setCanScroll] = useState(false);
+
+  // Show the "more below" fade only when the highlights overflow the card.
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    const check = () => setCanScroll(el.scrollHeight - el.clientHeight > 4);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [project.id]);
 
   const handleMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
-    rotateY.set(px * 5);
-    rotateX.set(-py * 5);
+    rotateY.set(px * 4);
+    rotateX.set(-py * 4);
   };
   const reset = () => {
     rotateX.set(0);
@@ -229,32 +269,68 @@ const Showcase = ({ project }) => {
       onMouseMove={handleMove}
       onMouseLeave={reset}
       style={{ rotateX, rotateY, transformPerspective: 1400 }}
-      className="overflow-hidden rounded-3xl border border-white/60 bg-white/70 shadow-[0_40px_100px_-45px_rgba(67,56,202,0.55)] backdrop-blur-xl"
+      className={cn(
+        "flex max-h-[calc(100svh-14rem)] min-h-[26rem] flex-col overflow-hidden rounded-3xl border bg-white/70 shadow-[0_40px_100px_-45px_rgba(67,56,202,0.55)] backdrop-blur-xl transition-colors duration-300",
+        selected ? "border-indigo-500/40" : "border-white/60"
+      )}
     >
-      <ProjectMedia project={project} className="aspect-[2/1]" />
-      <div className="p-7">
+      <ProjectMedia
+        project={project}
+        status={selected ? "selected" : "preview"}
+        className="h-[clamp(150px,24svh,250px)] shrink-0"
+      />
+
+      {/* Highlights scroll inside the card if the screen is short. */}
+      <div
+        ref={bodyRef}
+        className="relative min-h-0 flex-1 overflow-y-auto px-7 pt-6 [scrollbar-color:rgba(99,102,241,0.35)_transparent] [scrollbar-width:thin]"
+      >
         <motion.div
           key={project.id}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.25 }}
+          className="pb-6"
         >
-          <ProjectDetail project={project} />
+          <ProjectPoints project={project} />
         </motion.div>
+        {canScroll && (
+          <div className="pointer-events-none sticky bottom-0 -mt-10 h-10 bg-gradient-to-t from-white/95 to-transparent" />
+        )}
+      </div>
+
+      {/* Links always visible */}
+      <div className="flex shrink-0 items-center justify-between gap-4 border-t border-slate-900/10 bg-white/60 px-7 py-4">
+        <ProjectActions project={project} />
+        {canScroll && (
+          <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 xl:inline">
+            Scroll for more
+          </span>
+        )}
       </div>
     </motion.div>
   );
 };
 
 const Projects = () => {
-  const [activeId, setActiveId] = useState(projects[0].id);
-  const [openId, setOpenId] = useState(projects[0].id); // mobile accordion
+  // Desktop: clicking selects (locks) a project; hover only previews while nothing is selected.
+  const [selectedId, setSelectedId] = useState(null);
+  const [previewId, setPreviewId] = useState(projects[0].id);
+  const activeId = selectedId ?? previewId;
   const active = projects.find((p) => p.id === activeId);
+  const preview = (id) => {
+    if (!selectedId) setPreviewId(id);
+  };
+  const toggleSelect = (id) => {
+    setPreviewId(id);
+    setSelectedId((current) => (current === id ? null : id));
+  };
+  const [openId, setOpenId] = useState(projects[0].id); // mobile accordion
 
   return (
     <section
       name="projects"
-      className="relative z-10 flex min-h-svh w-full items-center px-6 py-24 text-foreground lg:py-32"
+      className="relative z-10 flex min-h-svh w-full items-center px-6 py-24 text-foreground lg:py-16"
     >
       <div className="pointer-events-none absolute -left-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-violet-400/10 blur-3xl" />
       <div className="relative mx-auto w-full max-w-screen-xl">
@@ -281,7 +357,9 @@ const Projects = () => {
               <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-600" />
             </span>
             <span className="lg:hidden">Tap to open</span>
-            <span className="hidden lg:inline">Hover a project to explore</span>
+            <span className="hidden lg:inline">
+              {selectedId ? "Click it again to deselect" : "Hover to preview · click to select"}
+            </span>
           </span>
         </motion.div>
 
@@ -290,7 +368,7 @@ const Projects = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.55, delay: 0.1 }}
-          className="mb-12 max-w-2xl text-2xl font-light leading-snug tracking-tight text-slate-600 sm:text-3xl"
+          className="mb-12 max-w-2xl text-2xl font-light leading-snug tracking-tight text-slate-600 sm:text-3xl lg:hidden"
         >
           Scalable systems built with{" "}
           <span className="font-semibold text-slate-900">polyglot persistence</span>,{" "}
@@ -301,9 +379,16 @@ const Projects = () => {
         {/* Desktop: index + showcase */}
         <div className="hidden gap-14 lg:grid lg:grid-cols-[0.85fr_1.15fr] xl:gap-20">
           <div>
+            <p className="mb-6 px-5 text-xl font-light leading-snug tracking-tight text-slate-600 xl:text-2xl">
+              Scalable systems built with{" "}
+              <span className="font-semibold text-slate-900">polyglot persistence</span>,{" "}
+              <span className="font-semibold text-slate-900">AI/ML</span> and{" "}
+              <span className="font-semibold text-indigo-600">cloud DevOps</span>.
+            </p>
             <ul className="relative">
               {projects.map((project, index) => {
                 const isActive = project.id === activeId;
+                const isSelected = project.id === selectedId;
                 return (
                   <motion.li
                     key={project.id}
@@ -314,17 +399,21 @@ const Projects = () => {
                   >
                     <button
                       type="button"
-                      onMouseEnter={() => setActiveId(project.id)}
-                      onFocus={() => setActiveId(project.id)}
-                      onClick={() => setActiveId(project.id)}
-                      aria-pressed={isActive}
-                      className="group relative flex w-full cursor-pointer items-center gap-6 rounded-2xl px-5 py-6 text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      onMouseEnter={() => preview(project.id)}
+                      onFocus={() => preview(project.id)}
+                      onClick={() => toggleSelect(project.id)}
+                      aria-pressed={isSelected}
+                      title={isSelected ? "Click to deselect" : "Click to select"}
+                      className="group relative flex w-full cursor-pointer items-center gap-6 rounded-2xl px-5 py-5 text-left xl:py-6 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                     >
                       {isActive && (
                         <motion.span
                           layoutId="project-active-bg"
                           transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                          className="absolute inset-0 rounded-2xl border border-indigo-500/20 bg-white/70 shadow-[0_20px_50px_-30px_rgba(67,56,202,0.5)] backdrop-blur-md"
+                          className={cn(
+                            "absolute inset-0 rounded-2xl border bg-white/70 shadow-[0_20px_50px_-30px_rgba(67,56,202,0.5)] backdrop-blur-md transition-colors",
+                            isSelected ? "border-indigo-500/60 ring-1 ring-indigo-500/30" : "border-indigo-500/20"
+                          )}
                         />
                       )}
                       <span
@@ -359,15 +448,17 @@ const Projects = () => {
                       <span
                         className={cn(
                           "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
-                          isActive
-                            ? "border-indigo-600 bg-indigo-600 text-white"
-                            : "border-slate-900/10 text-slate-400 group-hover:border-indigo-500 group-hover:text-indigo-600"
+                          isSelected
+                            ? "border-indigo-600 bg-indigo-600 text-white shadow-[0_10px_24px_-10px_rgba(79,70,229,0.9)]"
+                            : isActive
+                              ? "border-indigo-500 bg-white text-indigo-600"
+                              : "border-slate-900/10 text-slate-400 group-hover:border-indigo-500 group-hover:text-indigo-600"
                         )}
                       >
                         <ArrowUpRight
                           className={cn(
                             "h-4 w-4 transition-transform duration-300",
-                            isActive ? "rotate-45" : "group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                            isSelected ? "rotate-45" : "group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                           )}
                         />
                       </span>
@@ -396,7 +487,7 @@ const Projects = () => {
             transition={{ duration: 0.7, ease: EASE }}
             className="self-start lg:sticky lg:top-24"
           >
-            <Showcase project={active} />
+            <Showcase project={active} selected={Boolean(selectedId)} />
           </motion.div>
         </div>
 

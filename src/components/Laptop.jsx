@@ -24,6 +24,12 @@ const WALLPAPER_FADE = [0.42, 0.6];
 const SCREEN_COVER = 0.9;
 // The laptop originally lived in an 820px tall canvas; keep that resting size.
 const REST_CANVAS_HEIGHT = 820;
+// Laptop width on screen relative to the canvas height at rest (k = 1).
+const REST_WIDTH_RATIO = 0.62;
+const REST_HEIGHT_RATIO = 0.6;
+// Portrait tablets: the intro text ends around here; keep clear of the scroll cue.
+const PORTRAIT_TEXT_BOTTOM = 530;
+const PORTRAIT_CUE_SPACE = 100;
 const SCREEN_MESH = "Object_7";
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -177,10 +183,11 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
     if (!group || !r || !r.screen || !r.startPos) return;
 
     const t = state.clock.getElapsedTime();
-    const p = reduceMotion ? 0 : clamp01(progress.get());
+    const p = clamp01(progress.get());
     const settle = smoothstep(0, CENTER_END, p);
     const dive = easeInOutCubic(clamp01((p - DIVE_START) / (DIVE_END - DIVE_START)));
-    const calm = 1 - settle; // idle motion fades so the screen is still for the dive
+    // Idle motion fades so the screen is still for the dive (none at all with reduced motion).
+    const calm = reduceMotion ? 0 : 1 - settle;
 
     // Mouse parallax (replaces drag-to-rotate, the canvas no longer takes pointer input).
     const ease = 1 - Math.exp(-delta * 4);
@@ -247,11 +254,23 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
     camera.up.copy(WORLD_UP).lerp(_up, dive).normalize();
     camera.lookAt(_target);
 
-    // Lens shift: start in the right half at the original size, end centred.
-    const k = lerp(Math.min(1, REST_CANVAS_HEIGHT / H), 1, settle);
-    const dx = lerp((Math.min(W, 1280) - 48) / 4, 0, settle);
+    // Lens shift: start beside the text at a size that fits the layout, end centred.
+    // Landscape: right half of the content column. Portrait tablets: below the text.
+    const portrait = H > W;
+    const column = (Math.min(W, 1280) - 48) / 2;
+    // Portrait: fit the laptop between the intro text and the scroll cue.
+    const slotTop = PORTRAIT_TEXT_BOTTOM;
+    const slotBottom = H - PORTRAIT_CUE_SPACE;
+    const slot = Math.max(slotBottom - slotTop, H * 0.3);
+    const kRest = portrait
+      ? Math.min(1, slot / (H * REST_HEIGHT_RATIO), (W * 0.8) / (H * REST_WIDTH_RATIO))
+      : Math.min(1, REST_CANVAS_HEIGHT / H, column / (H * REST_WIDTH_RATIO));
+    const dxRest = portrait ? 0 : column / 2;
+    const dyRest = portrait ? (slotTop + slotBottom) / 2 - H / 2 : 0;
+    const k = lerp(kRest, 1, settle);
+    const dx = lerp(dxRest, 0, settle);
     // Nudge it down while centred (the lid makes it top-heavy), gone by the end of the dive.
-    const dy = H * 0.1 * settle * (1 - dive);
+    const dy = lerp(dyRest, H * 0.1, settle) * (1 - dive);
     camera.setViewOffset(W, H, W / 2 - (W / 2 + dx) / k, H / 2 - (H / 2 + dy) / k, W / k, H / k);
 
     // Wallpaper fades away, revealing the page through the portal.

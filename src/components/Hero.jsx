@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
-  useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -31,8 +30,9 @@ const Hero = () => {
     mass: 0.4,
     restDelta: 0.0001,
   });
-  const staticProgress = useMotionValue(0);
-  const progress = reduceMotion ? staticProgress : smoothProgress;
+  // Reduced motion: follow the scrollbar directly (no spring overshoot), the
+  // scene itself also drops its idle float.
+  const progress = reduceMotion ? scrollYProgress : smoothProgress;
 
   const textOpacity = useTransform(progress, [0, 0.14], [1, 0]);
   const textX = useTransform(progress, [0, 0.2], [0, -120]);
@@ -64,7 +64,8 @@ const Hero = () => {
   }, []);
 
   useEffect(() => {
-    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    // Keep in sync with the `laptop` variant in index.css.
+    const desktopQuery = window.matchMedia("(min-width: 768px) and (min-height: 500px)");
     const syncDesktopState = () => setIsDesktop(desktopQuery.matches);
 
     syncDesktopState();
@@ -77,13 +78,11 @@ const Hero = () => {
     <section
       ref={sectionRef}
       name="home"
-      className={`relative h-svh w-full overflow-clip text-text ${
-        reduceMotion ? "" : "lg:h-[340svh]"
-      }`}
+      className="relative h-svh w-full overflow-clip text-text laptop:h-[340svh] tablet-short:h-auto"
     >
-      {/* Desktop Hero — pinned while scrolling: the laptop centres, then the
-          camera dives into its screen, where the rest of the site continues. */}
-      <div className="relative hidden h-full lg:block">
+      {/* Laptop Hero (tablets and up) — pinned while scrolling: the laptop centres,
+          then the camera dives into its screen, where the rest of the site continues. */}
+      <div className="relative hidden h-full laptop:block">
         <div className="sticky top-0 h-svh w-full overflow-hidden">
           {/* Shown "on" the laptop display: sits behind the canvas and is only
               visible through the screen portal. */}
@@ -123,11 +122,11 @@ const Hero = () => {
             )}
           </div>
 
-          <div className="pointer-events-none relative z-20 mx-auto flex h-full max-w-screen-xl items-center px-6">
-        {/* TEXT SIDE */}
+          <div className="pointer-events-none relative z-20 mx-auto flex h-full max-w-screen-xl items-start px-6 pt-28 landscape:items-center landscape:pt-0 portrait:px-10">
+        {/* TEXT SIDE — left half in landscape, top block on portrait tablets */}
         <motion.div
           style={{ opacity: textOpacity, x: textX, filter: textFilter, pointerEvents: textPointer }}
-          className="w-full lg:w-1/2"
+          className="w-full landscape:w-1/2"
         >
           {/* Original Text Styles Preserved, Animated via CSS */}
           <p
@@ -139,7 +138,7 @@ const Hero = () => {
 
           <h1
             style={{ animation: 'fadeSlideUp 0.7s ease forwards', animationDelay: '0.15s' }}
-            className="opacity-0 text-5xl sm:text-8xl font-semibold tracking-tighter leading-tight mb-2"
+            className="opacity-0 text-6xl lg:text-7xl xl:text-8xl font-semibold tracking-tighter leading-tight mb-2"
           >
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2d1b69] via-[#4338ca] to-[#6366f1]">Tanish Arora</span>
           </h1>
@@ -164,7 +163,7 @@ const Hero = () => {
           {/* NEW BUTTON FORMAT: Action Row */}
           <div
             style={{ animation: 'fadeSlideUp 0.7s ease forwards', animationDelay: '0.7s' }}
-            className="opacity-0 flex flex-col sm:flex-row gap-6 items-start sm:items-center"
+            className="opacity-0 flex flex-wrap gap-4 lg:gap-6 items-center"
           >
             <Link to="projects" smooth duration={600}>
               <SpotlightButton className="px-8 py-4 text-base font-medium">
@@ -217,8 +216,8 @@ const Hero = () => {
         </div>
       </div>
 
-      {/* Tablet Hero — uses the wider iPad canvas without loading the laptop model. */}
-      <div className="relative z-10 mx-auto hidden h-full w-full max-w-5xl flex-col px-10 pb-10 pt-28 md:flex lg:hidden">
+      {/* Short landscape screens (phones on their side) — no room for the laptop. */}
+      <div className="relative z-10 mx-auto hidden h-full w-full max-w-5xl flex-col px-10 pb-10 pt-28 tablet-short:flex">
         <div className="flex items-center justify-between border-b border-slate-900/15 pb-4">
           <div className="flex items-center gap-4">
             <span className="font-mono text-xs font-semibold tracking-[0.3em] text-indigo-600">00 / 04</span>

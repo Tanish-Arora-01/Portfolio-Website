@@ -4,6 +4,11 @@
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
+/* Anything bigger than a phone gets the scroll-driven 3D laptop hero
+   (tablets, small laptops, Windows display scaling at 125–175%). */
+@custom-variant laptop (@media (min-width: 768px) and (min-height: 500px));
+/* Wide but very short: phones held in landscape. */
+@custom-variant tablet-short (@media (min-width: 768px) and (max-height: 499.98px));
 
 @theme {
   --color-primary: #4338ca;

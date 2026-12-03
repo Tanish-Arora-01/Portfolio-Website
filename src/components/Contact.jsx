@@ -33,12 +33,10 @@ const Contact = () => {
 
   const [loading, setLoading] = useState(false);
   const [flash, setFlash] = useState(null);
-  const [signal, setSignal] = useState(null); // tells the plane how the send went
   const [copied, setCopied] = useState(false);
 
   const showFlash = (type, message) => {
     setFlash({ type, message });
-    setSignal({ type, id: Date.now() });
     setTimeout(() => setFlash(null), 5000);
   };
 
@@ -101,8 +99,6 @@ const Contact = () => {
             <ContactScene
               sectionRef={sectionRef}
               anchorRef={flightZoneRef}
-              signal={signal}
-              loading={loading}
               reduced={reduced}
             />
           </Suspense>
@@ -154,10 +150,10 @@ const Contact = () => {
                 className="mt-6 max-w-md text-lg leading-relaxed text-slate-600"
               >
                 Have a project in mind or just want to say hi? I&apos;m always open to
-                discussing new ideas — send a note and watch it fly.
+                discussing new ideas — send a note and it's on its way.
               </motion.p>
 
-              {/* The paper plane loops around this empty zone. */}
+              {/* The paper plane rests here when the pointer is elsewhere. */}
               <div ref={flightZoneRef} className="h-40 w-full sm:h-48 lg:h-auto lg:min-h-48 lg:flex-1" aria-hidden="true" />
 
               <motion.div

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Trail } from "@react-three/drei";
 import { useInView } from "framer-motion";
 import * as THREE from "three";
 
@@ -8,17 +7,26 @@ import * as THREE from "three";
  * Lightweight 3D paper plane for the contact section.
  * - ~a dozen triangles, built in code (no model, no textures, no HDR download)
  * - renders only while the section is on screen; DPR capped
- * - flies around a DOM "flight zone" so it lines up with the layout
- * - reacts to the form: loops faster while sending, launches on success,
- *   wobbles on error
+ * - glides after the mouse with smooth, damped motion,
+ *   noses toward where it is going and banks gently into turns
+ * - with no mouse over the section (and on touch screens) it drifts lazily
+ *   around its spot in the layout
+ * - leaves a thin dashed flight path that fades out
  */
 
-const WINGSPAN_PX = 74;
 const PLANE_WINGSPAN = 1.56; // local units, see geometry below
+const FOLLOW_RATE = 3; // how quickly the plane closes in on its target (1/s)
+const TURN_RATE = 4; // how quickly it turns to face its heading (1/s)
+const CURSOR_GAP = 48; // px: hang back from the cursor instead of sitting on it
+const STEER_DIST = 14; // px: closer than this, level out and keep facing the same side
 
-const easeInCubic = (t) => t * t * t;
-const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const TRAIL_MAX = 60; // points kept
+const TRAIL_STEP = 5; // px between recorded points
+const TRAIL_LIFE = 1.4; // s a point stays visible
+const TRAIL_RGB = [0.388, 0.4, 0.945]; // #6366f1
+
+const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
+const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function usePaperPlane() {
   return useMemo(() => {
@@ -37,173 +45,191 @@ function usePaperPlane() {
   }, []);
 }
 
-function Plane({ sectionRef, anchorRef, pointer, signal, loading, reduced }) {
+function useTrailLine() {
+  return useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array((TRAIL_MAX + 1) * 3), 3));
+    geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array((TRAIL_MAX + 1) * 4), 4));
+    geometry.setDrawRange(0, 0);
+    const material = new THREE.LineDashedMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      dashSize: 0.1,
+      gapSize: 0.08,
+    });
+    const line = new THREE.Line(geometry, material);
+    line.frustumCulled = false;
+    line.renderOrder = -1;
+    return line;
+  }, []);
+}
+
+function Plane({ sectionRef, anchorRef, pointer, reduced }) {
   const group = useRef();
   const { wings, keel } = usePaperPlane();
+  const trailLine = useTrailLine();
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
 
-  const anchor = useRef({ x: 0, y: 0, w: 300, h: 180 });
+  // All positions in section-relative CSS pixels.
   const sim = useRef({
-    mode: "idle",
-    t0: 0,
-    clock: 0,
-    time: 0,
+    ready: false,
+    x: 0,
+    y: 0,
+    heading: 0, // screen angle of travel, radians (0 = right, + = up)
+    facing: 1, // 1 = right, -1 = left: which way it levels out when it arrives
     roll: 0,
-    lastSignal: null,
-    from: new THREE.Vector3(),
-    pos: new THREE.Vector3(),
-    prev: new THREE.Vector3(),
-    dir: new THREE.Vector3(0, 0, 1),
-    started: false,
+    time: 0,
+    trail: [], // { x, y, t }
   });
   const tmp = useMemo(
-    () => ({
-      idle: new THREE.Vector3(),
-      off: new THREE.Vector3(),
-      ctrl: new THREE.Vector3(),
-      a: new THREE.Vector3(),
-      b: new THREE.Vector3(),
-      vel: new THREE.Vector3(),
-      look: new THREE.Vector3(),
-    }),
+    () => ({ look: new THREE.Vector3(), dir: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0.8).normalize() }),
     []
   );
 
-  // Measure the flight zone relative to the section (canvas covers the section).
-  useEffect(() => {
-    const measure = () => {
-      const sec = sectionRef.current?.getBoundingClientRect();
-      const a = anchorRef.current?.getBoundingClientRect();
-      if (!sec || !a) return;
-      anchor.current = {
-        x: a.left - sec.left + a.width / 2,
-        y: a.top - sec.top + a.height / 2,
-        w: a.width,
-        h: a.height,
-      };
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (sectionRef.current) ro.observe(sectionRef.current);
-    if (anchorRef.current) ro.observe(anchorRef.current);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [sectionRef, anchorRef]);
+  useEffect(
+    () => () => {
+      trailLine.geometry.dispose();
+      trailLine.material.dispose();
+    },
+    [trailLine]
+  );
 
   useFrame((state, delta) => {
     const g = group.current;
-    if (!g) return;
+    const section = sectionRef.current;
+    if (!g || !section) return;
     const s = sim.current;
-    const dt = Math.min(delta, 1 / 20);
-    s.clock += dt;
-    if (!reduced) s.time += dt * (loading ? 2.4 : 1);
+    const dt = Math.min(delta, 1 / 30);
+    s.time += dt;
 
-    // World units per CSS pixel on the z = 0 plane.
+    // Home spot: the empty zone in the layout (measured live, it moves with scroll/resize).
+    const sec = section.getBoundingClientRect();
+    const zone = anchorRef.current?.getBoundingClientRect();
+    const homeX = zone ? zone.left - sec.left + zone.width / 2 : size.width * 0.25;
+    const homeY = zone ? zone.top - sec.top + zone.height / 2 : size.height * 0.6;
+
+    if (!s.ready) {
+      s.x = homeX;
+      s.y = homeY;
+      s.ready = true;
+    }
+
+    // Target: just behind the cursor while it is over the section, otherwise home.
+    const p = pointer.current;
+    const px = p.clientX - sec.left;
+    const py = p.clientY - sec.top;
+    const inside = p.active && px >= 0 && py >= 0 && px <= sec.width && py <= sec.height;
+    // At home it drifts lazily around the empty zone (touch screens stay here).
+    const drift = reduced ? 0 : 1;
+    let tx = homeX + Math.sin(s.time * 0.45) * (zone ? zone.width : 200) * 0.18 * drift;
+    let ty = homeY + Math.sin(s.time * 0.9) * (zone ? zone.height : 120) * 0.12 * drift;
+    if (inside) {
+      const ddx = px - s.x;
+      const ddy = py - s.y;
+      const d = Math.hypot(ddx, ddy);
+      if (d > CURSOR_GAP) {
+        tx = px - (ddx / d) * CURSOR_GAP;
+        ty = py - (ddy / d) * CURSOR_GAP;
+      } else {
+        tx = s.x;
+        ty = s.y;
+      }
+    }
+
+    // Steer from where it is going (not frame-to-frame velocity, which jitters).
+    const toX = tx - s.x;
+    const toY = ty - s.y;
+    const remaining = Math.hypot(toX, toY);
+    let want;
+    if (remaining > STEER_DIST) {
+      want = Math.atan2(-toY, toX); // screen y grows downward
+      if (Math.abs(toX) > STEER_DIST) s.facing = toX > 0 ? 1 : -1;
+    } else {
+      want = s.facing > 0 ? 0 : Math.PI;
+    }
+    // Keep the nose within ~70° of level so it never flips belly-up.
+    const base = s.facing > 0 ? 0 : Math.PI;
+    const limit = 1.2;
+    want = base + THREE.MathUtils.clamp(wrapAngle(want - base), -limit, limit);
+    const diff = wrapAngle(want - s.heading);
+    s.heading = wrapAngle(s.heading + diff * damp(TURN_RATE, dt));
+
+    // Smooth exponential chase: never overshoots.
+    const k = damp(FOLLOW_RATE, dt);
+    s.x += toX * k;
+    s.y += toY * k;
+
+    // Bank toward the turn that is still to come (smooth, from the angle not its rate).
+    const bankTarget = THREE.MathUtils.clamp(diff * 0.5, -0.5, 0.5);
+    s.roll += (bankTarget - s.roll) * damp(5, dt);
+
+    // Slow, small hover so it feels airborne (none with reduced motion).
+    const bob = reduced ? 0 : Math.sin(s.time * 1.6) * 4;
+    const y = s.y + bob;
+
+    // Pixels -> world on the z = 0 plane.
     const visibleH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const u = visibleH / size.height;
-    const toWorld = (px, py, z, out) =>
-      out.set((px - size.width / 2) * u, -(py - size.height / 2) * u, z);
+    const toWorldX = (x) => (x - size.width / 2) * u;
+    const toWorldY = (yy) => -(yy - size.height / 2) * u;
 
-    // React to form results.
-    if (signal && signal.id !== s.lastSignal) {
-      s.lastSignal = signal.id;
-      if (!reduced) {
-        s.mode = signal.type === "success" ? "launch" : "shake";
-        s.t0 = s.clock;
-        s.from.copy(s.pos);
-      }
-    }
-
-    // Idle: figure-8 around the flight zone, nudged toward the pointer.
-    const a = anchor.current;
-    const t = s.time * 0.6;
-    const px = pointer.current;
-    const pull = px.active ? 0.08 : 0;
-    const ix = a.x + Math.sin(t) * a.w * 0.34 + THREE.MathUtils.clamp((px.x - a.x) * pull, -60, 60);
-    const iy = a.y + Math.sin(2 * t) * a.h * 0.24 + THREE.MathUtils.clamp((px.y - a.y) * pull, -40, 40);
-    toWorld(ix, iy, Math.cos(t) * 1.1, tmp.idle);
-
-    let extraRoll = 0;
-    const k = s.clock - s.t0;
-    switch (s.mode) {
-      case "launch": {
-        // Away to the top-right, toward the camera.
-        toWorld(size.width + 260, -180, 3.5, tmp.off);
-        const e = easeInCubic(clamp01(k / 1.1));
-        s.pos.lerpVectors(s.from, tmp.off, e);
-        s.pos.y += Math.sin(Math.PI * e) * 0.6;
-        if (k >= 1.1) {
-          s.mode = "away";
-          s.t0 = s.clock;
-        }
-        break;
-      }
-      case "away": {
-        toWorld(size.width + 260, -180, 3.5, s.pos);
-        if (k >= 0.7) {
-          s.mode = "return";
-          s.t0 = s.clock;
-          s.from.copy(s.pos);
-        }
-        break;
-      }
-      case "return": {
-        // Swing back from far away (small, behind) into the loop.
-        const e = easeOutCubic(clamp01(k / 2.2));
-        toWorld(size.width * 0.15, -120, -9, tmp.ctrl);
-        tmp.a.lerpVectors(s.from, tmp.ctrl, e);
-        tmp.b.lerpVectors(tmp.ctrl, tmp.idle, e);
-        s.pos.lerpVectors(tmp.a, tmp.b, e);
-        if (k >= 2.2) s.mode = "idle";
-        break;
-      }
-      case "shake": {
-        s.pos.copy(tmp.idle);
-        const f = 1 - clamp01(k / 0.8);
-        extraRoll = Math.sin(k * 38) * 0.6 * f;
-        s.pos.x += Math.sin(k * 45) * 0.06 * f;
-        if (k >= 0.8) s.mode = "idle";
-        break;
-      }
-      default:
-        s.pos.copy(tmp.idle);
-    }
-
-    if (!s.started) {
-      s.prev.copy(s.pos);
-      s.started = true;
-    }
-
-    // Face the direction of travel and bank into turns.
-    tmp.vel.subVectors(s.pos, s.prev);
-    if (tmp.vel.lengthSq() > 1e-8) {
-      tmp.vel.normalize();
-      // Signed turn as seen by the camera -> bank angle.
-      const turn = s.dir.x * tmp.vel.y - s.dir.y * tmp.vel.x;
-      s.roll = THREE.MathUtils.lerp(s.roll, THREE.MathUtils.clamp(turn * 14, -0.9, 0.9), 0.08);
-      s.dir.lerp(tmp.vel, 0.25).normalize();
-    }
-    g.position.copy(s.pos);
-    tmp.look.copy(s.pos).add(s.dir);
+    g.position.set(toWorldX(s.x), toWorldY(y), 0);
+    // Nose along the heading, tipped toward the camera and wings tilted to face it
+    // so the plane reads in 3D even when flying level.
+    const ch = Math.cos(s.heading);
+    const sh = Math.sin(s.heading);
+    tmp.dir.set(ch, sh, 0.5).normalize();
+    tmp.look.copy(g.position).add(tmp.dir);
+    g.up.copy(tmp.up);
     g.lookAt(tmp.look);
-    g.rotateZ(s.roll + extraRoll);
-    const wingspanPx = THREE.MathUtils.clamp(size.width * 0.075, WINGSPAN_PX, 120);
+    g.rotateZ(s.facing > 0 ? -s.roll : s.roll);
+
+    const wingspanPx = THREE.MathUtils.clamp(size.width * 0.06, 56, 92);
     g.scale.setScalar((wingspanPx * u) / PLANE_WINGSPAN);
-    s.prev.copy(s.pos);
+
+    // ---- Flight path: points from the tail, recorded by distance, faded by age.
+    const tailPx = wingspanPx * 0.42;
+    // Recorded without the hover bob (so hovering in place doesn't scribble),
+    // the bob is applied to the whole path when drawn.
+    const tailX = s.x - ch * tailPx;
+    const tailY = s.y + sh * tailPx;
+    const trail = s.trail;
+    const last = trail[trail.length - 1];
+    if (!last || Math.hypot(tailX - last.x, tailY - last.y) > TRAIL_STEP) {
+      trail.push({ x: tailX, y: tailY, t: s.time });
+      if (trail.length > TRAIL_MAX) trail.shift();
+    }
+    while (trail.length && s.time - trail[0].t > TRAIL_LIFE) trail.shift();
+
+    const pos = trailLine.geometry.attributes.position.array;
+    const col = trailLine.geometry.attributes.color.array;
+    const n = trail.length;
+    for (let i = 0; i <= n; i++) {
+      // Last vertex is the live tail so the line stays attached to the plane.
+      const pt = i < n ? trail[i] : { x: tailX, y: tailY, t: s.time };
+      pos[i * 3] = toWorldX(pt.x);
+      pos[i * 3 + 1] = toWorldY(pt.y + bob);
+      pos[i * 3 + 2] = -0.05;
+      const life = 1 - (s.time - pt.t) / TRAIL_LIFE;
+      const fade = Math.max(0, life) * (n ? i / n : 0);
+      col[i * 4] = TRAIL_RGB[0];
+      col[i * 4 + 1] = TRAIL_RGB[1];
+      col[i * 4 + 2] = TRAIL_RGB[2];
+      col[i * 4 + 3] = fade * 0.75;
+    }
+    trailLine.geometry.setDrawRange(0, n > 0 ? n + 1 : 0);
+    trailLine.geometry.attributes.position.needsUpdate = true;
+    trailLine.geometry.attributes.color.needsUpdate = true;
+    trailLine.computeLineDistances();
+    trailLine.material.dashSize = 7 * u;
+    trailLine.material.gapSize = 6 * u;
   });
 
   return (
-    <Trail
-      width={3}
-      length={8}
-      decay={1.1}
-      color="#6366f1"
-      attenuation={(w) => w * w}
-    >
+    <>
+      <primitive object={trailLine} />
       <group ref={group}>
         <mesh geometry={wings}>
           <meshStandardMaterial color="#ffffff" roughness={0.5} side={THREE.DoubleSide} flatShading />
@@ -212,45 +238,52 @@ function Plane({ sectionRef, anchorRef, pointer, signal, loading, reduced }) {
           <meshStandardMaterial color="#6366f1" roughness={0.6} side={THREE.DoubleSide} flatShading />
         </mesh>
       </group>
-    </Trail>
+    </>
   );
 }
 
-const ContactScene = ({ sectionRef, anchorRef, signal, loading, reduced }) => {
+const ContactScene = ({ sectionRef, anchorRef, reduced }) => {
   const wrapperRef = useRef(null);
   const inView = useInView(wrapperRef, { margin: "100px" });
-  const pointer = useRef({ x: 0, y: 0, active: false });
+  const pointer = useRef({ clientX: 0, clientY: 0, active: false });
 
   useEffect(() => {
+    // Mouse and pen arrive as pointer events; coordinates stay in
+    // viewport space so scrolling with a still mouse is handled per frame.
     const onMove = (e) => {
-      const rect = sectionRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      pointer.current.x = e.clientX - rect.left;
-      pointer.current.y = e.clientY - rect.top;
+      // Touch: don't chase taps (the plane would sit on the text being read).
+      if (e.pointerType === "touch") {
+        pointer.current.active = false;
+        return;
+      }
+      pointer.current.clientX = e.clientX;
+      pointer.current.clientY = e.clientY;
       pointer.current.active = true;
     };
+    const onLeave = () => {
+      pointer.current.active = false;
+    };
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, [sectionRef]);
+    window.addEventListener("pointerdown", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
 
   return (
-    <div ref={wrapperRef} className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+    <div ref={wrapperRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
       <Canvas
-        frameloop={inView ? (reduced ? "demand" : "always") : "never"}
+        frameloop={inView ? "always" : "never"}
         dpr={[1, 1.5]}
         camera={{ position: [0, 0, 12], fov: 35, near: 0.1, far: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       >
         <hemisphereLight args={["#ffffff", "#a5b4fc", 1.4]} />
         <directionalLight position={[3, 6, 8]} intensity={1.6} />
-        <Plane
-          sectionRef={sectionRef}
-          anchorRef={anchorRef}
-          pointer={pointer}
-          signal={signal}
-          loading={loading}
-          reduced={reduced}
-        />
+        <Plane sectionRef={sectionRef} anchorRef={anchorRef} pointer={pointer} reduced={reduced} />
       </Canvas>
     </div>
   );

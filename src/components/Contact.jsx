@@ -1,29 +1,29 @@
-import React, { Suspense, lazy, useRef, useState } from "react";
-import {
-  FaGithub,
-  FaLinkedin,
-  FaPaperPlane,
-  FaCheckCircle,
-  FaTimesCircle,
-} from "react-icons/fa";
-import { SiLeetcode } from "react-icons/si";
-import { ArrowUp, ArrowUpRight, Check, Copy, MapPin } from "lucide-react";
+import React, { Suspense, lazy, useMemo, useRef, useState } from "react";
+import { FaPaperPlane } from "react-icons/fa";
+import { ArrowUp, ArrowUpRight, Check, Copy, MapPin, X } from "lucide-react";
 import { motion, AnimatePresence, useInView, useReducedMotion } from "framer-motion";
 import { animateScroll } from "react-scroll";
-import SpotlightButton from "./SpotlightButton";
 
 // The 3D scene is code-split and only loaded when the section is close.
 const ContactScene = lazy(() => import("./ContactScene"));
 
 const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY;
 const EMAIL = "tanisharora1105@gmail.com";
-const EASE = [0.22, 1, 0.36, 1];
+const EASE_OUT = [0.23, 1, 0.32, 1];
 
-const socials = [
-  { label: "GitHub", href: "https://github.com/Tanish-Arora-01", icon: FaGithub },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/tanish-arora-1105ta/", icon: FaLinkedin },
-  { label: "LeetCode", href: "https://leetcode.com/u/Tanish_1011/", icon: SiLeetcode },
+const links = [
+  { label: "GitHub", handle: "Tanish-Arora-01", href: "https://github.com/Tanish-Arora-01" },
+  { label: "LinkedIn", handle: "tanish-arora-1105ta", href: "https://www.linkedin.com/in/tanish-arora-1105ta/" },
+  { label: "LeetCode", handle: "Tanish_1011", href: "https://leetcode.com/u/Tanish_1011/" },
 ];
+
+// Ruled lines for the message, aligned to its line height (scroll with the text).
+const RULE = "2.25rem";
+const ruledPaper = {
+  lineHeight: RULE,
+  backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent calc(${RULE} - 1px), rgba(15, 23, 42, 0.12) calc(${RULE} - 1px), rgba(15, 23, 42, 0.12) ${RULE})`,
+  backgroundAttachment: "local",
+};
 
 const Contact = () => {
   const sectionRef = useRef(null);
@@ -34,10 +34,16 @@ const Contact = () => {
   const [loading, setLoading] = useState(false);
   const [flash, setFlash] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [signature, setSignature] = useState("");
+
+  const today = useMemo(
+    () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date()),
+    []
+  );
 
   const showFlash = (type, message) => {
     setFlash({ type, message });
-    setTimeout(() => setFlash(null), 5000);
+    setTimeout(() => setFlash(null), 4500);
   };
 
   const copyEmail = async () => {
@@ -74,6 +80,7 @@ const Contact = () => {
       if (data.success) {
         showFlash("success", "Message sent. I'll get back to you soon.");
         form.reset();
+        setSignature("");
       } else {
         showFlash("error", "That didn't go through. Please check your details and try again.");
       }
@@ -84,6 +91,13 @@ const Contact = () => {
     }
   };
 
+  const reveal = (delay = 0) => ({
+    initial: { opacity: 0, y: 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, margin: "-60px" },
+    transition: { duration: 0.6, delay, ease: EASE_OUT },
+  });
+
   return (
     <>
       <section
@@ -91,26 +105,15 @@ const Contact = () => {
         name="contact"
         className="relative z-10 flex min-h-svh w-full flex-col justify-center overflow-hidden px-6 pb-10 pt-24 text-foreground lg:pt-28"
       >
-        <div className="pointer-events-none absolute -right-32 top-10 h-[28rem] w-[28rem] rounded-full bg-indigo-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute -left-40 bottom-0 h-[26rem] w-[26rem] rounded-full bg-violet-400/10 blur-3xl" />
-
         {nearView && (
           <Suspense fallback={null}>
-            <ContactScene
-              sectionRef={sectionRef}
-              anchorRef={flightZoneRef}
-              reduced={reduced}
-            />
+            <ContactScene sectionRef={sectionRef} anchorRef={flightZoneRef} reduced={reduced} />
           </Suspense>
         )}
 
         <div className="relative z-10 mx-auto w-full max-w-screen-xl">
-          {/* Masthead */}
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.55 }}
+            {...reveal()}
             className="mb-12 flex items-end justify-between border-b border-slate-900/15 pb-4 lg:mb-16"
           >
             <span className="text-sm font-medium text-slate-900">Contact</span>
@@ -120,140 +123,156 @@ const Contact = () => {
             </span>
           </motion.div>
 
-          <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
-            {/* Left: pitch, flight zone, direct links */}
+          <div className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+            {/* Left: intro, the plane's resting spot, direct links */}
             <div className="flex flex-col">
               <motion.h2
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.7, ease: EASE }}
-                className="text-[clamp(3.2rem,8vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em] text-slate-900"
+                {...reveal()}
+                className="text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.95] tracking-[-0.05em] text-slate-900"
               >
-                Let&apos;s build
-                <br />
-                <span className="text-indigo-600">something</span>
+                Send me
+                <span className="block text-indigo-600">a note</span>
               </motion.h2>
-              <motion.p
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-                className="mt-6 max-w-md text-lg leading-relaxed text-slate-600"
-              >
-                Got a project, a role, or just a question? Send me a note and
-                I&apos;ll get back to you.
+              <motion.p {...reveal(0.06)} className="mt-6 max-w-md text-lg leading-relaxed text-slate-600">
+                Working on something, hiring, or curious about a project I&apos;ve
+                built? I&apos;d like to hear about it.
               </motion.p>
 
               {/* The paper plane rests here when the pointer is elsewhere. */}
-              <div ref={flightZoneRef} className="h-40 w-full sm:h-48 lg:h-auto lg:min-h-48 lg:flex-1" aria-hidden="true" />
+              <div ref={flightZoneRef} className="h-36 w-full sm:h-44 lg:h-auto lg:min-h-40 lg:flex-1" aria-hidden="true" />
 
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.15 }}
-              >
-                <p className="mb-3 text-sm text-slate-500">
-                  Or reach me directly
-                </p>
-                <div className="flex flex-wrap items-center gap-3">
+              <motion.ul {...reveal(0.1)} className="border-t border-slate-900/15">
+                <li className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-slate-900/15 py-4">
+                  <span className="text-sm text-slate-500">Email</span>
                   <a
                     href={`mailto:${EMAIL}`}
-                    className="group inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-900 underline decoration-indigo-500/30 decoration-2 underline-offset-[6px] transition-colors hover:text-indigo-600 hover:decoration-indigo-500 sm:text-xl"
+                    className="truncate text-[15px] font-medium text-slate-900 transition-colors duration-150 hover:text-indigo-600 sm:text-lg lg:text-base xl:text-lg"
                   >
                     {EMAIL}
-                    <ArrowUpRight className="h-4 w-4 text-indigo-600 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </a>
                   <button
                     type="button"
                     onClick={copyEmail}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-600 backdrop-blur-md transition-colors hover:border-indigo-500/40 hover:text-indigo-600"
-                    aria-live="polite"
+                    aria-label={copied ? "Email copied" : "Copy email address"}
+                    className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-slate-500 transition-[color,background-color,transform] duration-150 ease-out hover:bg-slate-900/5 hover:text-slate-900 active:scale-[0.97]"
                   >
-                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? "Copied" : "Copy"}
+                    {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                    <span className="hidden sm:inline" aria-live="polite">
+                      {copied ? "Copied" : "Copy"}
+                    </span>
                   </button>
-                </div>
-
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {socials.map(({ label, href, icon: Icon }) => (
+                </li>
+                {links.map(({ label, handle, href }) => (
+                  <li key={label} className="border-b border-slate-900/15">
                     <a
-                      key={label}
                       href={href}
                       target="_blank"
                       rel="noreferrer"
-                      className="group inline-flex items-center gap-2 rounded-full border border-slate-900/10 bg-white/50 px-4 py-2 text-sm font-medium text-slate-700 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-indigo-500/40 hover:bg-white/80 hover:text-indigo-600"
+                      className="group grid grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 py-4"
                     >
-                      <Icon size={15} />
-                      {label}
-                      <ArrowUpRight className="h-3.5 w-3.5 opacity-50 transition-opacity group-hover:opacity-100" />
+                      <span className="text-sm text-slate-500">{label}</span>
+                      <span className="truncate text-[15px] font-medium text-slate-900 transition-colors duration-150 group-hover:text-indigo-600 sm:text-lg lg:text-base xl:text-lg">
+                        {handle}
+                      </span>
+                      <ArrowUpRight className="mr-3 h-4 w-4 text-slate-400 transition-[color,transform] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-indigo-600" />
                     </a>
-                  ))}
-                </div>
-              </motion.div>
+                  </li>
+                ))}
+              </motion.ul>
             </div>
 
-            {/* Right: form */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.7, ease: EASE }}
-              className="relative rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[0_40px_100px_-45px_rgba(67,56,202,0.55)] backdrop-blur-xl sm:p-10"
-            >
-              <div className="mb-8 flex items-center justify-between">
-                <p className="text-2xl font-semibold tracking-tight text-slate-900">
-                  Say hello
-                </p>
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-[0_12px_30px_-10px_rgba(79,70,229,0.8)]">
-                  <FaPaperPlane size={16} />
-                </span>
-              </div>
+            {/* Right: the letter */}
+            <motion.div {...reveal(0.08)} className="relative lg:self-start">
+              {/* A second sheet underneath, slightly askew */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 translate-x-1.5 translate-y-2 rotate-[1.25deg] rounded-md border border-slate-900/10 bg-white/70"
+              />
 
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Your name" name="name" placeholder="Jane Doe" autoComplete="name" />
-                  <Field label="Your email" name="email" type="email" placeholder="jane@company.com" autoComplete="email" />
+              <form
+                onSubmit={handleSubmit}
+                className="relative rounded-md border border-slate-900/10 bg-white px-6 py-8 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_24px_48px_-24px_rgba(15,23,42,0.25)] sm:px-10 sm:py-10"
+              >
+                <div className="flex items-baseline justify-between gap-4 border-b border-slate-900/10 pb-4 text-sm text-slate-500">
+                  <span>
+                    To <span className="font-medium text-slate-800">Tanish Arora</span>
+                  </span>
+                  <span>{today}</span>
                 </div>
-                <Field
-                  label="Message"
+
+                <div className="mt-8 text-lg leading-[2.4rem] text-slate-700">
+                  <p>Hi Tanish,</p>
+                  <p className="mt-3">
+                    My name is{" "}
+                    <InlineInput
+                      name="name"
+                      label="Your name"
+                      placeholder="your name"
+                      autoComplete="name"
+                      className="w-[11rem]"
+                      onChange={(e) => setSignature(e.target.value)}
+                    />{" "}
+                    and you can reply to me at{" "}
+                    <InlineInput
+                      name="email"
+                      type="email"
+                      label="Your email"
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                      className="w-[14rem] max-w-full"
+                    />
+                  </p>
+                </div>
+
+                <label htmlFor="contact-message" className="sr-only">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
                   name="message"
-                  textarea
-                  placeholder="Tell me about your project, role, or idea…"
+                  required
+                  rows={5}
+                  placeholder="What would you like to talk about?"
+                  style={ruledPaper}
+                  className="mt-4 block w-full resize-none bg-transparent text-lg text-slate-800 placeholder:text-slate-400 outline-none"
                 />
 
-                <SpotlightButton
-                  type="submit"
-                  disabled={loading}
-                  className="group w-full py-4 text-base font-semibold disabled:cursor-wait disabled:opacity-80"
-                >
-                  <span className="flex items-center justify-center gap-2">
-                    {loading ? "Sending…" : "Send message"}
-                    {!loading && (
-                      <FaPaperPlane
-                        className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-                        size={14}
-                      />
-                    )}
-                  </span>
-                </SpotlightButton>
-                <p className="text-center text-xs text-slate-400">
-                  This goes straight to my inbox.
-                </p>
+                <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
+                  <div className="text-lg text-slate-700">
+                    <p>Thanks,</p>
+                    <p
+                      className="mt-1 min-h-[2rem] min-w-[8rem] font-serif text-2xl italic text-indigo-700"
+                      aria-hidden="true"
+                    >
+                      {signature.trim() || <span className="text-slate-300">your name</span>}
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-slate-900 px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 ease-out hover:bg-indigo-600 active:scale-[0.97] disabled:cursor-wait disabled:opacity-70"
+                  >
+                    {loading ? "Sending…" : "Send note"}
+                    <FaPaperPlane
+                      size={13}
+                      className="transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    />
+                  </button>
+                </div>
               </form>
             </motion.div>
           </div>
 
           {/* Footer */}
           <div className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-slate-900/15 pt-5 sm:flex-row sm:items-center">
-            <span className="text-xs text-slate-400">
+            <span className="text-sm text-slate-500">
               © {new Date().getFullYear()} Tanish Arora. Built with React and Three.js.
             </span>
             <button
               type="button"
               onClick={() => animateScroll.scrollToTop({ duration: 900, smooth: "easeInOutQuart" })}
-              className="group inline-flex items-center gap-2 text-xs font-medium text-slate-500 transition-colors hover:text-indigo-600"
+              className="group inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600"
             >
               Back to top
               <ArrowUp className="h-4 w-4 transition-transform group-hover:-translate-y-0.5" />
@@ -262,40 +281,27 @@ const Contact = () => {
         </div>
       </section>
 
-      {/* Toast notification */}
+      {/* Toast */}
       <AnimatePresence>
         {flash && (
           <motion.div
             key="toast"
-            initial={{ opacity: 0, y: 80 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 80 }}
-            transition={{ type: "spring", damping: 22, stiffness: 300 }}
-            className="fixed bottom-8 left-1/2 z-50 w-[90%] max-w-md -translate-x-1/2"
+            role="status"
+            initial={{ opacity: 0, y: 16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, transition: { duration: 0.15 } }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+            className="fixed inset-x-0 bottom-8 z-50 flex justify-center px-4"
           >
-            <div
-              className={`relative overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl ${
-                flash.type === "success" ? "border-sky-400/30 bg-slate-900/90" : "border-red-400/30 bg-slate-900/90"
-              }`}
-            >
-              <div className="flex items-center gap-3 px-5 py-4">
-                <div
-                  className={`flex-shrink-0 rounded-full p-2 ${
-                    flash.type === "success" ? "bg-sky-400/15 text-sky-400" : "bg-red-400/15 text-red-400"
-                  }`}
-                >
-                  {flash.type === "success" ? <FaCheckCircle size={18} /> : <FaTimesCircle size={18} />}
-                </div>
-                <p className="text-sm font-medium text-slate-100">{flash.message}</p>
-              </div>
-              <motion.div
-                initial={{ scaleX: 1 }}
-                animate={{ scaleX: 0 }}
-                transition={{ duration: 5, ease: "linear" }}
-                className={`absolute bottom-0 left-0 h-[2px] w-full origin-left ${
-                  flash.type === "success" ? "bg-sky-400/70" : "bg-red-400/70"
+            <div className="flex items-center gap-3 rounded-full bg-slate-900 py-3 pl-3 pr-5 text-sm text-white shadow-[0_16px_40px_-16px_rgba(15,23,42,0.6)]">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full ${
+                  flash.type === "success" ? "bg-emerald-500" : "bg-red-500"
                 }`}
-              />
+              >
+                {flash.type === "success" ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
+              </span>
+              {flash.message}
             </div>
           </motion.div>
         )}
@@ -304,30 +310,19 @@ const Contact = () => {
   );
 };
 
-const Field = ({ label, name, type = "text", placeholder, textarea = false, autoComplete }) => {
-  const id = `contact-${name}`;
-  const className =
-    "w-full rounded-xl border border-slate-900/10 bg-white/70 px-4 py-3 text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-indigo-500/50 focus:bg-white focus:ring-4 focus:ring-indigo-500/10";
-  return (
-    <div className="w-full">
-      <label htmlFor={id} className="mb-2 block text-xs font-medium text-slate-500">
-        {label}
-      </label>
-      {textarea ? (
-        <textarea id={id} name={name} rows={5} required placeholder={placeholder} className={`${className} resize-none`} />
-      ) : (
-        <input
-          id={id}
-          name={name}
-          type={type}
-          required
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          className={className}
-        />
-      )}
-    </div>
-  );
-};
+// An input that sits inside a sentence, written on a line.
+const InlineInput = ({ name, type = "text", label, placeholder, autoComplete, className = "", onChange }) => (
+  <input
+    id={`contact-${name}`}
+    name={name}
+    type={type}
+    required
+    aria-label={label}
+    placeholder={placeholder}
+    autoComplete={autoComplete}
+    onChange={onChange}
+    className={`inline-block border-b border-slate-300 bg-transparent px-1 align-baseline font-medium text-indigo-700 outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-500 [&:user-invalid]:border-red-400 ${className}`}
+  />
+);
 
 export default Contact;

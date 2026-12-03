@@ -277,6 +277,9 @@ const ContactScene = ({ sectionRef, anchorRef, reduced }) => {
     <div ref={wrapperRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
       <Canvas
         frameloop={inView ? "always" : "never"}
+        // R3F gives its container `pointer-events: auto`; this layer sits above the
+        // form, so let every click and tap fall through to the page.
+        style={{ pointerEvents: "none" }}
         dpr={[1, 1.5]}
         camera={{ position: [0, 0, 12], fov: 35, near: 0.1, far: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: "default" }}

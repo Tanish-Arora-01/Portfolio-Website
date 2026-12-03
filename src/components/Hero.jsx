@@ -80,7 +80,7 @@ const Hero = () => {
       name="home"
       className="relative h-svh w-full overflow-clip text-text laptop:h-[340svh] tablet-short:h-auto"
     >
-      {/* Laptop Hero (tablets and up) — pinned while scrolling: the laptop centres,
+      {/* Laptop Hero (tablets and up), pinned while scrolling: the laptop centres,
           then the camera dives into its screen, where the rest of the site continues. */}
       <div className="relative hidden h-full laptop:block">
         <div className="sticky top-0 h-svh w-full overflow-hidden">
@@ -95,16 +95,12 @@ const Hero = () => {
               ref={screenContentRef}
               className="absolute inset-0 flex origin-center flex-col items-center justify-center px-6 text-center will-change-transform"
             >
-              <span className="mb-6 font-mono text-xs font-semibold uppercase tracking-[0.35em] text-indigo-600">
-                ~/tanish-arora
-              </span>
               <p className="text-7xl font-semibold tracking-tighter text-slate-900 xl:text-8xl">
-                Step inside<span className="text-indigo-600">.</span>
+                Step <span className="text-indigo-600">inside</span>
               </p>
               <p className="mt-6 max-w-md text-lg font-light text-slate-500">
-                Everything I build lives in here — keep scrolling.
+                Everything I&apos;ve built is in here. Keep scrolling.
               </p>
-              <span className="mt-10 h-12 w-px bg-gradient-to-b from-indigo-500 to-transparent" />
             </div>
           </motion.div>
 
@@ -123,7 +119,7 @@ const Hero = () => {
           </div>
 
           <div className="pointer-events-none relative z-20 mx-auto flex h-full max-w-screen-xl items-start px-6 pt-28 landscape:items-center landscape:pt-0 portrait:px-10">
-        {/* TEXT SIDE — left half in landscape, top block on portrait tablets */}
+        {/* TEXT SIDE: left half in landscape, top block on portrait tablets */}
         <motion.div
           style={{ opacity: textOpacity, x: textX, filter: textFilter, pointerEvents: textPointer }}
           className="w-full landscape:w-1/2"
@@ -131,7 +127,7 @@ const Hero = () => {
           {/* Original Text Styles Preserved, Animated via CSS */}
           <p
             style={{ animation: 'fadeSlideUp 0.6s ease forwards' }}
-            className="opacity-0 text-sm md:text-md font-medium tracking-[0.2em] uppercase text-indigo-600"
+            className="opacity-0 text-sm font-medium text-indigo-600"
           >
             Hi, my name is
           </p>
@@ -208,7 +204,7 @@ const Hero = () => {
             style={{ opacity: hintOpacity }}
             className="pointer-events-none absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-3 text-slate-500"
           >
-            <span className="font-mono text-[10px] uppercase tracking-[0.3em]">Scroll to step inside</span>
+            <span className="text-xs">Scroll to step inside</span>
             <span className="flex h-9 w-5 justify-center rounded-full border border-slate-400/70 pt-1.5">
               <span className="h-2 w-px animate-bounce bg-slate-500" />
             </span>
@@ -216,43 +212,22 @@ const Hero = () => {
         </div>
       </div>
 
-      {/* Short landscape screens (phones on their side) — no room for the laptop. */}
+      {/* Short landscape screens (phones on their side): no room for the laptop. */}
       <div className="relative z-10 mx-auto hidden h-full w-full max-w-5xl flex-col px-10 pb-10 pt-28 tablet-short:flex">
-        <div className="flex items-center justify-between border-b border-slate-900/15 pb-4">
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-xs font-semibold tracking-[0.3em] text-indigo-600">00 / 04</span>
-            <span className="h-px w-10 bg-indigo-500" />
-            <span className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">Portfolio</span>
-          </div>
-          <span className="font-mono text-[10px] text-slate-400">2026 / CHENNAI</span>
-        </div>
-
-        <div className="grid min-h-0 flex-1 grid-cols-[1.15fr_0.85fr] items-center gap-8 py-10">
+        <div className="flex min-h-0 flex-1 items-center pb-10">
           <div className="relative">
-            <p style={{ animation: "fadeSlideUp 0.6s ease forwards" }} className="mb-6 font-mono text-xs font-semibold uppercase tracking-[0.28em] text-indigo-600 opacity-0">
-              A developer in progress
+            <p style={{ animation: "fadeSlideUp 0.6s ease forwards" }} className="mb-5 text-sm font-medium text-indigo-600 opacity-0">
+              Hi, my name is
             </p>
             <h1 style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.12s" }} className="max-w-2xl text-[clamp(5rem,11vw,8rem)] font-semibold leading-[0.78] tracking-[-0.09em] text-slate-900 opacity-0">
               Tanish
-              <span className="block text-indigo-600">Arora.</span>
+              <span className="block text-indigo-600">Arora</span>
             </h1>
             <p style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.25s" }} className="mt-8 max-w-lg border-l-2 border-indigo-500 pl-5 text-lg leading-relaxed text-slate-600 opacity-0">
               Full Stack Developer working across interfaces, APIs, data, and the infrastructure that keeps products dependable.
             </p>
           </div>
 
-          <div className="relative flex h-full min-h-[22rem] items-center justify-center">
-            <div className="absolute h-[19rem] w-[19rem] rounded-full border border-indigo-500/20" />
-            <div className="absolute h-[13rem] w-[13rem] rounded-full border border-indigo-500/20" />
-            <div className="absolute h-3 w-3 rounded-full bg-indigo-500 shadow-[0_0_28px_rgba(99,102,241,0.8)]" />
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 rotate-90 font-mono text-[10px] uppercase tracking-[0.35em] text-slate-400">
-              Build / deploy / learn
-            </div>
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-center">
-              <span className="block font-mono text-[4.5rem] font-semibold leading-none tracking-[-0.12em] text-indigo-600/10">TA</span>
-              <span className="mt-2 block font-mono text-[10px] uppercase tracking-[0.25em] text-slate-400">Systems / web / AI</span>
-            </div>
-          </div>
         </div>
 
         <div style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.4s" }} className="flex items-center justify-between border-t border-slate-900/15 pt-5 opacity-0">
@@ -269,29 +244,14 @@ const Hero = () => {
         </div>
       </div>
 
-      {/* Phone Hero — a separate composition so the laptop is never loaded into the layout. */}
+      {/* Phone Hero: a separate composition so the laptop is never loaded into the layout. */}
       <div className="relative z-10 mx-auto flex h-full w-full max-w-screen-xl flex-col px-6 pb-7 pt-24 md:hidden">
-        <div className="flex items-center justify-between border-b border-slate-900/10 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-[11px] font-semibold tracking-[0.25em] text-indigo-600">
-              00
-            </span>
-            <span className="h-px w-8 bg-indigo-500" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-              Portfolio
-            </span>
-          </div>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
-            Chennai
-          </span>
-        </div>
-
         <div className="relative flex flex-1 flex-col justify-center py-8">
           <p
             style={{ animation: "fadeSlideUp 0.6s ease forwards" }}
-            className="mb-6 font-mono text-[10px] font-semibold uppercase tracking-[0.28em] text-indigo-600 opacity-0"
+            className="mb-5 text-sm font-medium text-indigo-600 opacity-0"
           >
-            A developer in progress
+            Hi, my name is
           </p>
 
           <h1
@@ -299,25 +259,16 @@ const Hero = () => {
             className="max-w-[20rem] text-[clamp(4.5rem,19vw,6.3rem)] font-semibold leading-[0.82] tracking-[-0.08em] text-slate-900 opacity-0"
           >
             Tanish
-            <span className="block text-indigo-600">Arora.</span>
+            <span className="block text-indigo-600">Arora</span>
           </h1>
 
           <p
             style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.24s" }}
             className="mt-8 max-w-[18rem] border-l-2 border-indigo-500 pl-4 text-lg leading-relaxed text-slate-600 opacity-0"
           >
-            Full Stack Developer building interfaces, APIs, data flows, and
-            cloud-backed systems.
+            Full Stack Developer building interfaces, APIs, data pipelines and
+            the cloud systems behind them.
           </p>
-
-          <div
-            style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.38s" }}
-            className="mt-8 grid grid-cols-3 border-y border-slate-900/10 py-4 font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400 opacity-0"
-          >
-            <span>Build</span>
-            <span className="text-center">Deploy</span>
-            <span className="text-right">Learn</span>
-          </div>
         </div>
 
         <div
@@ -332,7 +283,7 @@ const Hero = () => {
           </Link>
 
           <div className="flex items-center justify-between text-slate-400">
-            <span className="font-mono text-[9px] uppercase tracking-[0.22em]">
+            <span className="text-xs">
               Scroll to explore
             </span>
             <div className="flex items-center gap-4">

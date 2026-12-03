@@ -1,6 +1,5 @@
 import React, { useRef } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
 import LogoLoop from "./ui/LogoLoop";
 
 const majorSkills = [
@@ -22,12 +21,12 @@ const majorSkills = [
 ];
 
 const skillGroups = [
-  { number: "01", title: "Languages", skills: "C++ / JavaScript / TypeScript / Python / SQL / Bash" },
-  { number: "02", title: "Frameworks", skills: "React / Node.js / Express / FastAPI / Tailwind CSS / REST APIs" },
-  { number: "03", title: "Data + ML", skills: "FAISS / Scikit-learn / XGBoost / ARIMA / Pandas / NumPy / Transformers" },
-  { number: "04", title: "Data Stores", skills: "PostgreSQL / Redis / MongoDB / SQLite" },
-  { number: "05", title: "Cloud + DevOps", skills: "AWS (EC2, ECS, ECR, ALB) / Docker / Celery / GitHub Actions / Linux" },
-  { number: "06", title: "Engineering", skills: "End-to-End SDLC / CI/CD Automation / System Architecture" },
+  { title: "Languages", skills: "C++, JavaScript, TypeScript, Python, SQL, Bash" },
+  { title: "Frameworks", skills: "React, Node.js, Express, FastAPI, Tailwind CSS, REST APIs" },
+  { title: "Data and ML", skills: "FAISS, Scikit-learn, XGBoost, ARIMA, Pandas, NumPy, Transformers" },
+  { title: "Data Stores", skills: "PostgreSQL, Redis, MongoDB, SQLite" },
+  { title: "Cloud and DevOps", skills: "AWS (EC2, ECS, ECR, ALB), Docker, Celery, GitHub Actions, Linux" },
+  { title: "Engineering", skills: "End-to-End SDLC, CI/CD Automation, System Architecture" },
 ];
 
 const Skills = () => {
@@ -62,25 +61,19 @@ const Skills = () => {
             transition={{ duration: 0.55 }}
             className="flex items-end justify-between border-b border-slate-900/15 pb-5"
           >
-            <div className="flex items-center gap-4">
-              <span className="font-mono text-xs font-semibold tracking-[0.3em] text-indigo-600">03 / 04</span>
-              <span className="h-px w-10 bg-indigo-400" />
-              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">Technical Skills</span>
-            </div>
-            <span className="hidden font-mono text-xs text-slate-400 sm:block">SYSTEMS / STACK / TOOLS</span>
+            <span className="text-sm font-medium text-slate-900">Skills</span>
           </motion.div>
 
           <div className="grid gap-10 py-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-20 lg:py-20">
             <motion.div style={{ y: titleY }} initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.65 }}>
-              <p className="mb-5 font-mono text-xs uppercase tracking-[0.25em] text-indigo-600">The working set</p>
               <h2 className="max-w-2xl text-[clamp(3.4rem,8vw,7.8rem)] font-semibold leading-[0.84] tracking-[-0.08em] text-slate-900">
                 Built for
                 <span className="block text-indigo-600">the whole</span>
-                system.
+                system
               </h2>
             </motion.div>
             <motion.p initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.1 }} className="max-w-lg border-l-2 border-indigo-500 pl-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-              I move between product interfaces, backend systems, data workflows, and the infrastructure that keeps them dependable. The stack is a means to make the experience better.
+              I work across product interfaces, backend services, data pipelines and the infrastructure that runs them. These are the tools I reach for most.
             </motion.p>
           </div>
 
@@ -90,28 +83,16 @@ const Skills = () => {
             <LogoLoop logos={majorSkills} speed={40} gap={52} logoHeight={44} pauseOnHover={true} scaleOnHover={true} />
           </motion.div>
 
-          <div className="mb-6 flex items-center justify-between">
-            <span className="font-mono text-xs uppercase tracking-[0.25em] text-slate-400">Capability index</span>
-            <span className="hidden items-center gap-2 text-xs font-medium text-slate-500 sm:flex">Fundamentals first <ArrowUpRight className="h-4 w-4 text-indigo-600" /></span>
-          </div>
+          <p className="mb-6 text-sm text-slate-500">By area</p>
 
           <motion.div style={{ x: indexX }} className="grid gap-x-12 border-t border-slate-900/20 lg:grid-cols-2">
             {skillGroups.map((group, index) => (
-              <motion.div key={group.number} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: 0.4, delay: index * 0.06 }} className="group border-b border-slate-900/15 py-6">
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="font-mono text-xs text-indigo-600">{group.number}</span>
-                  <span className="h-px w-8 bg-slate-900/20 transition-all duration-300 group-hover:w-16 group-hover:bg-indigo-500" />
-                </div>
+              <motion.div key={group.title} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: 0.4, delay: index * 0.06 }} className="group border-b border-slate-900/15 py-6">
                 <h3 className="text-2xl font-semibold tracking-tight text-slate-900 transition-colors group-hover:text-indigo-600 sm:text-3xl">{group.title}</h3>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">{group.skills}</p>
               </motion.div>
             ))}
           </motion.div>
-
-          <div className="mt-12 flex items-center justify-between border-t border-slate-900/15 pt-5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-slate-400">Always learning / always shipping</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-indigo-600">01--infinity</span>
-          </div>
         </div>
       </div>
 
@@ -120,22 +101,16 @@ const Skills = () => {
         <motion.div style={{ x: glowX, y: gridY }} className="pointer-events-none absolute -right-32 top-20 h-72 w-72 rounded-full bg-indigo-400/10 blur-3xl" />
 
         <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.5 }} className="relative flex items-end justify-between border-b border-slate-900/15 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-[11px] font-semibold tracking-[0.25em] text-indigo-600">03 / 04</span>
-            <span className="h-px w-7 bg-indigo-500" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Skills</span>
-          </div>
-          <span className="font-mono text-[10px] text-slate-400">STACK</span>
+          <span className="text-sm font-medium text-slate-900">Skills</span>
         </motion.div>
 
         <motion.div style={{ y: titleY }} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, delay: 0.08 }} className="relative pt-12">
-          <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.25em] text-indigo-600">The working set</p>
           <h2 className="max-w-[19rem] text-[4.4rem] font-semibold leading-[0.82] tracking-[-0.09em] text-slate-900">
             Built for
             <span className="block text-indigo-600">the whole</span>
-            system.
+            system
           </h2>
-          <p className="mt-8 max-w-[19rem] border-l-2 border-indigo-500 pl-4 text-[15px] leading-relaxed text-slate-600">Interfaces, APIs, data, and infrastructure -- one connected working set.</p>
+          <p className="mt-8 max-w-[19rem] border-l-2 border-indigo-500 pl-4 text-[15px] leading-relaxed text-slate-600">Interfaces, APIs, data pipelines and the infrastructure under them.</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.15 }} className="relative -mx-4 my-14 overflow-hidden border-y border-slate-900/10 bg-white/30 py-5">
@@ -145,28 +120,16 @@ const Skills = () => {
         </motion.div>
 
         <div className="relative">
-          <div className="mb-5 flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">Capability index</span>
-            <ArrowUpRight className="h-4 w-4 text-indigo-600" />
-          </div>
+          <p className="mb-5 text-sm text-slate-500">By area</p>
 
           <motion.div style={{ x: indexX }} className="border-t-2 border-slate-900">
             {skillGroups.map((group, index) => (
-              <motion.div key={group.number} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.35, delay: index * 0.05 }} className="border-b border-slate-900/15 py-5">
-                <div className="mb-2 flex items-center gap-3">
-                  <span className="font-mono text-[10px] text-indigo-600">{group.number}</span>
-                  <span className="h-px w-5 bg-indigo-500/60" />
-                  <h3 className="text-xl font-semibold tracking-tight text-slate-900">{group.title}</h3>
-                </div>
-                <p className="pl-9 text-[13px] leading-relaxed text-slate-600">{group.skills}</p>
+              <motion.div key={group.title} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.35, delay: index * 0.05 }} className="border-b border-slate-900/15 py-5">
+                <h3 className="mb-2 text-xl font-semibold tracking-tight text-slate-900">{group.title}</h3>
+                <p className="text-[13px] leading-relaxed text-slate-600">{group.skills}</p>
               </motion.div>
             ))}
           </motion.div>
-
-          <div className="mt-10 flex items-center justify-between border-t border-slate-900/15 pt-4">
-            <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-slate-400">Always learning / shipping</span>
-            <span className="font-mono text-[10px] tracking-[0.18em] text-indigo-600">01--infinity</span>
-          </div>
         </div>
       </div>
     </section>

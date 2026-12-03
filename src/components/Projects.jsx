@@ -102,15 +102,14 @@ const ProjectMedia = ({ project, className, status }) => (
       {status && (
         <span
           className={cn(
-            "flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] backdrop-blur-md transition-colors",
+            "rounded-full px-3 py-1 text-xs font-medium backdrop-blur-md transition-colors",
             status === "selected" ? "bg-indigo-600 text-white" : "bg-slate-950/45 text-white/90"
           )}
         >
-          <span className={cn("h-1.5 w-1.5 rounded-full", status === "selected" ? "bg-white" : "bg-white/60")} />
-          {status === "selected" ? "Selected" : "Preview · click to select"}
+          {status === "selected" ? "Selected" : "Click to select"}
         </span>
       )}
-      <span className="rounded-full bg-white/85 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-700 backdrop-blur-md">
+      <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-medium text-slate-700 backdrop-blur-md">
         {project.date}
       </span>
     </div>
@@ -157,25 +156,22 @@ const ProjectMedia = ({ project, className, status }) => (
 /* Highlights and stack. */
 const ProjectPoints = ({ project }) => (
   <div>
-    <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">
+    <p className="mb-4 text-sm text-slate-500">
       What I built
     </p>
-    <ol className="space-y-3">
+    <ul className="space-y-3">
       {project.points.map((point, i) => (
         <motion.li
           key={point}
           initial={{ opacity: 0, x: 14 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.1 + i * 0.07, duration: 0.4, ease: EASE }}
-          className="flex gap-3 text-sm leading-relaxed text-slate-600"
+          className="text-sm leading-relaxed text-slate-600"
         >
-          <span className="mt-0.5 font-mono text-[11px] font-semibold text-indigo-500">
-            {String(i + 1).padStart(2, "0")}
-          </span>
-          <span>{point}</span>
+          {point}
         </motion.li>
       ))}
-    </ol>
+    </ul>
 
     <div className="mt-5 flex flex-wrap gap-1.5">
       {project.tech.map((tech, i) => (
@@ -216,7 +212,7 @@ const ProjectActions = ({ project }) => (
           <ArrowUpRight className="h-4 w-4 transition-transform group-hover/demo:-translate-y-0.5 group-hover/demo:translate-x-0.5" />
         </a>
       ) : (
-        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+        <span className="text-xs text-slate-400">
           Demo on request
         </span>
       )}
@@ -303,7 +299,7 @@ const Showcase = ({ project, selected }) => {
       <div className="flex shrink-0 items-center justify-between gap-4 border-t border-slate-900/10 bg-white/60 px-7 py-4">
         <ProjectActions project={project} />
         {canScroll && (
-          <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 xl:inline">
+          <span className="hidden text-xs text-slate-400 xl:inline">
             Scroll for more
           </span>
         )}
@@ -342,23 +338,11 @@ const Projects = () => {
           transition={{ duration: 0.55 }}
           className="mb-12 flex items-end justify-between border-b border-slate-900/15 pb-4"
         >
-          <div className="flex items-center gap-4">
-            <span className="whitespace-nowrap font-mono text-xs font-semibold tracking-[0.3em] text-indigo-600">
-              04 / 04
-            </span>
-            <span className="hidden h-px w-10 bg-indigo-500 sm:block" />
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">
-              Projects
-            </span>
-          </div>
-          <span className="flex items-center gap-2 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500 sm:text-xs">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-500 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-600" />
-            </span>
-            <span className="lg:hidden">Tap to open</span>
+          <span className="text-sm font-medium text-slate-900">Projects</span>
+          <span className="whitespace-nowrap text-sm text-slate-500">
+            <span className="lg:hidden">Tap a project to open it</span>
             <span className="hidden lg:inline">
-              {selectedId ? "Click it again to deselect" : "Hover to preview · click to select"}
+              {selectedId ? "Click it again to deselect" : "Hover to preview, click to select"}
             </span>
           </span>
         </motion.div>
@@ -416,14 +400,6 @@ const Projects = () => {
                           )}
                         />
                       )}
-                      <span
-                        className={cn(
-                          "relative font-mono text-xs font-semibold transition-colors",
-                          isActive ? "text-indigo-600" : "text-slate-400"
-                        )}
-                      >
-                        {project.id}
-                      </span>
                       <span className="relative min-w-0 flex-1">
                         <span
                           className={cn(
@@ -442,7 +418,7 @@ const Projects = () => {
                           {project.tagline}
                         </span>
                       </span>
-                      <span className="relative hidden font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400 xl:block">
+                      <span className="relative hidden text-xs text-slate-400 xl:block">
                         {project.date}
                       </span>
                       <span
@@ -516,7 +492,6 @@ const Projects = () => {
                   aria-controls={`project-panel-${project.id}`}
                   className="flex w-full items-center gap-4 p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:p-6"
                 >
-                  <span className="font-mono text-xs font-semibold text-indigo-600">{project.id}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-2xl font-semibold tracking-[-0.04em] text-slate-900 sm:text-3xl">
                       {project.name}

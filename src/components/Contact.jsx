@@ -54,7 +54,7 @@ const Contact = () => {
     e.preventDefault();
 
     if (!WEB3FORMS_KEY) {
-      showFlash("error", "Form service unavailable — please try again later.");
+      showFlash("error", "The form isn't working right now. Please email me instead.");
       return;
     }
 
@@ -72,15 +72,15 @@ const Contact = () => {
       setLoading(false);
 
       if (data.success) {
-        showFlash("success", "Message sent successfully — I'll get in touch soon.");
+        showFlash("success", "Message sent. I'll get back to you soon.");
         form.reset();
       } else {
-        showFlash("error", "Submission failed — please check your details.");
+        showFlash("error", "That didn't go through. Please check your details and try again.");
       }
     } catch (err) {
       setLoading(false);
       console.error("Form submit error:", err);
-      showFlash("error", "Connection issue — please try once more.");
+      showFlash("error", "Couldn't reach the server. Please try again.");
     }
   };
 
@@ -113,18 +113,10 @@ const Contact = () => {
             transition={{ duration: 0.55 }}
             className="mb-12 flex items-end justify-between border-b border-slate-900/15 pb-4 lg:mb-16"
           >
-            <div className="flex items-center gap-4">
-              <span className="font-mono text-xs font-semibold tracking-[0.3em] text-indigo-600">
-                ✦
-              </span>
-              <span className="hidden h-px w-10 bg-indigo-500 sm:block" />
-              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">
-                Contact
-              </span>
-            </div>
-            <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500 sm:text-xs">
-              <MapPin className="h-3.5 w-3.5 text-indigo-600" />
-              Chennai, India · IST
+            <span className="text-sm font-medium text-slate-900">Contact</span>
+            <span className="flex items-center gap-1.5 text-sm text-slate-500">
+              <MapPin className="h-4 w-4 text-indigo-600" />
+              Chennai, India
             </span>
           </motion.div>
 
@@ -140,7 +132,7 @@ const Contact = () => {
               >
                 Let&apos;s build
                 <br />
-                something<span className="text-indigo-600">.</span>
+                <span className="text-indigo-600">something</span>
               </motion.h2>
               <motion.p
                 initial={{ opacity: 0, y: 14 }}
@@ -149,8 +141,8 @@ const Contact = () => {
                 transition={{ duration: 0.6, delay: 0.1 }}
                 className="mt-6 max-w-md text-lg leading-relaxed text-slate-600"
               >
-                Have a project in mind or just want to say hi? I&apos;m always open to
-                discussing new ideas — send a note and it's on its way.
+                Got a project, a role, or just a question? Send me a note and
+                I&apos;ll get back to you.
               </motion.p>
 
               {/* The paper plane rests here when the pointer is elsewhere. */}
@@ -162,7 +154,7 @@ const Contact = () => {
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: 0.15 }}
               >
-                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500">
+                <p className="mb-3 text-sm text-slate-500">
                   Or reach me directly
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
@@ -211,14 +203,9 @@ const Contact = () => {
               className="relative rounded-[2rem] border border-white/70 bg-white/60 p-6 shadow-[0_40px_100px_-45px_rgba(67,56,202,0.55)] backdrop-blur-xl sm:p-10"
             >
               <div className="mb-8 flex items-center justify-between">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-indigo-600">
-                    New message
-                  </p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-                    Say hello
-                  </p>
-                </div>
+                <p className="text-2xl font-semibold tracking-tight text-slate-900">
+                  Say hello
+                </p>
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-[0_12px_30px_-10px_rgba(79,70,229,0.8)]">
                   <FaPaperPlane size={16} />
                 </span>
@@ -252,7 +239,7 @@ const Contact = () => {
                   </span>
                 </SpotlightButton>
                 <p className="text-center text-xs text-slate-400">
-                  Goes straight to my inbox — no spam, no mailing lists.
+                  This goes straight to my inbox.
                 </p>
               </form>
             </motion.div>
@@ -260,8 +247,8 @@ const Contact = () => {
 
           {/* Footer */}
           <div className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-slate-900/15 pt-5 sm:flex-row sm:items-center">
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400 sm:text-xs">
-              © {new Date().getFullYear()} Tanish Arora · Built with React &amp; Three.js
+            <span className="text-xs text-slate-400">
+              © {new Date().getFullYear()} Tanish Arora. Built with React and Three.js.
             </span>
             <button
               type="button"
@@ -323,7 +310,7 @@ const Field = ({ label, name, type = "text", placeholder, textarea = false, auto
     "w-full rounded-xl border border-slate-900/10 bg-white/70 px-4 py-3 text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-indigo-500/50 focus:bg-white focus:ring-4 focus:ring-indigo-500/10";
   return (
     <div className="w-full">
-      <label htmlFor={id} className="mb-2 block font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+      <label htmlFor={id} className="mb-2 block text-xs font-medium text-slate-500">
         {label}
       </label>
       {textarea ? (

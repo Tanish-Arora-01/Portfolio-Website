@@ -7,7 +7,7 @@ import {
   useScroll,
   useSpring,
 } from "framer-motion";
-import { ArrowUpRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { cn } from "../lib/utils";
 
 // Newest first.
@@ -16,7 +16,7 @@ const experiences = [
     id: "02",
     company: "HCLTech",
     role: "Gen AI Engineer Intern",
-    duration: "MAY — JUL 2026",
+    duration: "May to July 2026",
     location: "Engineering Internship",
     description:
       "Built AI-driven EEG signal analysis workflows, turning biomedical time-series data into reliable model pipelines under expert mentorship.",
@@ -31,7 +31,7 @@ const experiences = [
     id: "01",
     company: "Sahii.in",
     role: "Full Stack Developer Intern",
-    duration: "APR — MAY 2026",
+    duration: "April to May 2026",
     location: "E-commerce Platform",
     description:
       "Engineered new full-stack features while modernizing architecture to improve scalability, SEO, and the overall shopping experience for a high-traffic e-commerce platform.",
@@ -83,9 +83,6 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
             open ? "bg-indigo-600" : "bg-slate-300"
           )}
         />
-        {open && (
-          <span className="absolute inset-0 animate-ping rounded-full border border-indigo-500/60" />
-        )}
       </span>
 
       <div
@@ -103,7 +100,7 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
           className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         />
 
-        {/* Header row — the whole thing is the toggle */}
+        {/* Header row: the whole thing is the toggle */}
         <button
           type="button"
           onClick={onToggle}
@@ -112,10 +109,8 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
           className="relative flex w-full cursor-pointer items-start justify-between gap-4 p-6 text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:p-9 md:items-center md:gap-10"
         >
           <span className="min-w-0">
-            <span className="mb-3 flex items-center gap-3 font-mono text-[11px] tracking-[0.18em] text-indigo-600 sm:text-xs sm:tracking-[0.22em]">
-              <span>{experience.id}</span>
-              <span className="h-px w-6 bg-indigo-500/60" />
-              <span className="whitespace-nowrap">{experience.duration}</span>
+            <span className="mb-3 block text-sm font-medium text-indigo-600">
+              {experience.duration}
             </span>
 
             {/* Wordmark with an indigo fill that sweeps in on hover / when open */}
@@ -142,12 +137,9 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
 
             {/* Teaser so it's obvious there's more inside */}
             {!open && (
-            <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-              <span className="font-mono uppercase tracking-[0.18em]">
-                {experience.points.length} highlights
-              </span>
-              <span className="h-1 w-1 rounded-full bg-slate-300" />
-              <span>{experience.stack.slice(0, 3).join(" · ")}</span>
+            <span className="mt-3 block text-sm text-slate-400">
+              {experience.points.length} highlights, mostly{" "}
+              {experience.stack.slice(0, 2).join(" and ")}
             </span>
             )}
           </span>
@@ -156,7 +148,7 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
           <span className="flex shrink-0 items-center gap-4 md:self-center">
             <span
               className={cn(
-                "hidden font-mono text-[11px] font-semibold uppercase tracking-[0.22em] transition-colors duration-300 sm:inline",
+                "hidden text-sm font-medium transition-colors duration-300 sm:inline",
                 open ? "text-indigo-600" : "text-slate-500 group-hover:text-indigo-600"
               )}
             >
@@ -171,9 +163,6 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
               )}
             >
               <Plus className="h-6 w-6" strokeWidth={1.75} />
-              {!open && (
-                <span className="absolute inset-0 rounded-full border border-indigo-500/40 opacity-0 group-hover:animate-ping group-hover:opacity-100" />
-              )}
             </span>
           </span>
         </button>
@@ -194,14 +183,14 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
             >
               <div className="grid gap-10 border-t border-slate-900/10 px-6 pb-8 pt-8 sm:px-9 sm:pb-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
                 <div>
-                  <p className="font-mono text-xs uppercase tracking-[0.2em] text-slate-400">
+                  <p className="text-sm text-slate-500">
                     {experience.location}
                   </p>
                   <p className="mt-5 border-l-2 border-indigo-500 pl-5 text-lg font-medium leading-relaxed text-slate-700">
                     {experience.description}
                   </p>
 
-                  <p className="mb-3 mt-8 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">
+                  <p className="mb-3 mt-8 text-sm text-slate-500">
                     Stack
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -220,27 +209,24 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
                 </div>
 
                 <div>
-                  <p className="mb-5 font-mono text-xs uppercase tracking-[0.2em] text-slate-400">
+                  <p className="mb-5 text-sm text-slate-500">
                     What I worked on
                   </p>
-                  <ol className="space-y-4">
+                  <ul className="-mx-3 space-y-2">
                     {experience.points.map((point, i) => (
                       <motion.li
                         key={point}
                         initial={{ opacity: 0, x: 16 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.15 + i * 0.08, duration: 0.45, ease: EASE }}
-                        className="flex gap-4 rounded-2xl border border-transparent p-3 transition-colors hover:border-indigo-500/15 hover:bg-indigo-50/50"
+                        className="rounded-2xl border border-transparent p-3 transition-colors hover:border-indigo-500/15 hover:bg-indigo-50/50"
                       >
-                        <span className="mt-0.5 font-mono text-xs font-semibold text-indigo-500">
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
                         <span className="text-sm leading-relaxed text-slate-600 sm:text-base">
                           {point}
                         </span>
                       </motion.li>
                     ))}
-                  </ol>
+                  </ul>
                 </div>
               </div>
             </motion.div>
@@ -276,21 +262,9 @@ const Experience = () => {
           transition={{ duration: 0.55 }}
           className="mb-14 flex items-end justify-between border-b border-slate-900/15 pb-4"
         >
-          <div className="flex items-center gap-4">
-            <span className="whitespace-nowrap font-mono text-xs font-semibold tracking-[0.3em] text-indigo-600">
-              02 / 04
-            </span>
-            <span className="hidden h-px w-10 bg-indigo-500 sm:block" />
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">
-              Experience
-            </span>
-          </div>
-          <span className="flex items-center gap-2 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500 sm:text-xs">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-500 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-600" />
-            </span>
-            <span className="sm:hidden">Tap to open</span>
+          <span className="text-sm font-medium text-slate-900">Experience</span>
+          <span className="whitespace-nowrap text-sm text-slate-500">
+            <span className="sm:hidden">Tap a role to open it</span>
             <span className="hidden sm:inline">Click a role to open it</span>
           </span>
         </motion.div>
@@ -316,15 +290,6 @@ const Experience = () => {
               />
             ))}
           </ol>
-        </div>
-
-        <div className="mt-16 flex items-center justify-between border-t border-slate-900/15 pt-5">
-          <span className="font-mono text-xs uppercase tracking-[0.25em] text-slate-400">
-            Built through curiosity
-          </span>
-          <span className="hidden items-center gap-2 text-xs font-medium text-slate-500 sm:flex">
-            More chapters loading <ArrowUpRight className="h-4 w-4 text-indigo-600" />
-          </span>
         </div>
       </div>
     </section>

@@ -1,24 +1,21 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-scroll";
 
 const principles = [
   {
-    number: "01",
-    title: "Make complexity feel quiet.",
+    title: "Make complexity feel quiet",
     description:
       "The best interface is the one that lets the work speak. I care about clear flows, fast feedback, and details that reward a second look.",
   },
   {
-    number: "02",
-    title: "Stay close to the metal.",
+    title: "Stay close to the metal",
     description:
-      "I like understanding what happens underneath the UI — from data models and APIs to deployment, observability, and the last mile of performance.",
+      "I like knowing what happens underneath the UI: the data model, the API, how it deploys, how it is monitored, and where the last few milliseconds go.",
   },
   {
-    number: "03",
-    title: "Ship, then sharpen.",
+    title: "Ship, then sharpen",
     description:
       "A working first version creates better questions. I build in small loops, measure what matters, and keep improving the parts users actually feel.",
   },
@@ -42,18 +39,7 @@ const About = () => {
           transition={{ duration: 0.55 }}
           className="mb-16 flex items-end justify-between border-b border-slate-900/15 pb-4"
         >
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-xs font-semibold tracking-[0.3em] text-indigo-600">
-              01 / 04
-            </span>
-            <span className="h-px w-10 bg-indigo-500" />
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">
-              About
-            </span>
-          </div>
-          <span className="hidden font-mono text-xs text-slate-400 sm:block">
-            TANISH ARORA — 2026
-          </span>
+          <span className="text-sm font-medium text-slate-900">About</span>
         </motion.div>
 
         <div className="grid gap-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:gap-24">
@@ -65,19 +51,16 @@ const About = () => {
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             className="relative"
           >
-            <p className="mb-7 font-mono text-xs font-semibold uppercase tracking-[0.25em] text-indigo-600">
-              A developer in progress
-            </p>
             <h2 className="max-w-3xl text-[clamp(3.4rem,8vw,7.8rem)] font-semibold leading-[0.88] tracking-[-0.075em] text-slate-900">
               I build things
-              <span className="block text-indigo-600">that hold up.</span>
+              <span className="block text-indigo-600">that hold up</span>
             </h2>
 
             <div className="mt-12 flex max-w-xl gap-5 border-l-2 border-indigo-500 pl-5 sm:pl-7">
               <p className="text-lg leading-relaxed text-slate-600 sm:text-xl">
-                I&apos;m Tanish — a Computer Science student at VIT Chennai who
-                enjoys turning complicated systems into products that feel
-                simple, useful, and unmistakably human.
+                I&apos;m Tanish, a Computer Science student at VIT Chennai. I like
+                taking complicated systems and turning them into products that
+                feel simple to use.
               </p>
             </div>
 
@@ -92,16 +75,9 @@ const About = () => {
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </Link>
             </div>
-
-            <div className="mt-20 hidden items-center gap-4 text-slate-400 lg:flex">
-              <ArrowDownRight className="h-5 w-5 animate-bounce" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                Keep scrolling
-              </span>
-            </div>
           </motion.div>
 
-          {/* Principles rail — intentionally open, not card-based */}
+          {/* Principles rail: intentionally open, not card-based */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -110,7 +86,7 @@ const About = () => {
             className="self-end"
           >
             <div className="mb-6 flex items-center justify-between border-b border-slate-900/15 pb-3">
-              <span className="font-mono text-xs uppercase tracking-[0.25em] text-slate-400">
+              <span className="text-sm text-slate-500">
                 How I work
               </span>
             </div>
@@ -118,16 +94,13 @@ const About = () => {
             <div>
               {principles.map((principle, index) => (
                 <motion.article
-                  key={principle.number}
+                  key={principle.title}
                   initial={{ opacity: 0, x: 18 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.45, delay: 0.18 + index * 0.1 }}
-                  className="group grid grid-cols-[2.5rem_1fr] gap-4 border-b border-slate-900/15 py-7 first:pt-2"
+                  className="group border-b border-slate-900/15 py-7 first:pt-2"
                 >
-                  <span className="pt-1 font-mono text-xs text-indigo-500">
-                    {principle.number}
-                  </span>
                   <div>
                     <h3 className="text-xl font-semibold tracking-tight text-slate-900 transition-colors group-hover:text-indigo-600 sm:text-2xl">
                       {principle.title}
@@ -148,18 +121,14 @@ const About = () => {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.35 }}
-          className="mt-20 flex flex-col gap-5 border-t border-slate-900/15 pt-5 text-xs sm:flex-row sm:items-center sm:justify-between"
+          className="mt-20 border-t border-slate-900/15 pt-5 text-sm text-slate-500"
         >
-          <span className="font-mono uppercase tracking-[0.25em] text-slate-400">
-            Currently exploring
-          </span>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 font-medium text-slate-600">
-            <span>distributed systems</span>
-            <span className="text-indigo-500">✦</span>
-            <span>generative AI</span>
-            <span className="text-indigo-500">✦</span>
-            <span>better interfaces</span>
-          </div>
+          <p>
+            Lately I&apos;ve been digging into{" "}
+            <span className="font-medium text-slate-800">distributed systems</span>,{" "}
+            <span className="font-medium text-slate-800">generative AI</span> and{" "}
+            <span className="font-medium text-slate-800">interface design</span>.
+          </p>
         </motion.div>
       </div>
     </section>

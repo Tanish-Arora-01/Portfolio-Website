@@ -10,8 +10,10 @@ import laptopStill from "../assets/laptop-still.webp";
 /*
   Phones get the laptop as a still render of the same model, with the live
   terminal pinned onto its screen. Scrolling lifts it to the middle of the
-  page and zooms into the display until the screen becomes the page, the
-  same "step inside" moment desktop gets in 3D, without any WebGL.
+  page and zooms into the display. Like the 3D version on desktop, the
+  display is a window: the still has its screen cut out, the terminal fades
+  away mid-zoom, and the page behind it ("Step inside") is already there,
+  growing with the screen until it is the page. No WebGL.
 */
 
 // The display's corners in the still, as fractions of the image (measured
@@ -23,10 +25,13 @@ const SCREEN_CLIP = "polygon(0 0, 100% 0, 98.6% 100%, 1.4% 100%)";
 const LIFT_END = 0.32; // text fades and the laptop moves to the middle
 const ZOOM_START = 0.28;
 const ZOOM_END = 0.92; // display fills the viewport
-const TYPE_FADE = [0.5, 0.78]; // terminal fades so the screen reads as the page
-const FADE_OUT = [0.86, 0.99]; // screen dissolves into the page background
+const WALLPAPER_FADE = [0.42, 0.56]; // terminal fades, opening the window
+const CONTENT_IN = [0.56, 0.7]; // then what is behind the screen comes up
+const SCREEN_COVER = 0.9; // < 1: the content reaches full size just before the bezel leaves
+const FADE_OUT = [0.94, 1]; // last traces of the bezel go before the hero unpins
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const range = (p, [a, b]) => clamp01((p - a) / (b - a));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -37,6 +42,8 @@ const PhoneHero = ({ progress, reduceMotion }) => {
   const screenRef = useRef(null);
   const termRef = useRef(null);
   const textRef = useRef(null);
+  const insideRef = useRef(null);
+  const insideClipRef = useRef(null);
   const geo = useRef(null);
 
   // Live terminal on the screen.
@@ -80,6 +87,12 @@ const PhoneHero = ({ progress, reduceMotion }) => {
     const targetY = visibleH / 2;
     const reachY = Math.max(targetY, fullH - targetY) * 2;
     geo.current = {
+      cx,
+      cy,
+      sw,
+      sh,
+      vw,
+      visibleH,
       dx: vw / 2 - cx,
       dy: targetY - cy,
       // Just past covering the screen, so the bezel leaves it.
@@ -94,9 +107,25 @@ const PhoneHero = ({ progress, reduceMotion }) => {
     const zoomT = easeInOut(clamp01((p - ZOOM_START) / (ZOOM_END - ZOOM_START)));
     const s = 1 + (g.zoom - 1) * zoomT;
     laptopRef.current.style.transform = `translate3d(${g.dx * lift}px, ${g.dy * lift}px, 0) scale(${s})`;
-    // Hand over to the page: the zoomed screen dissolves before the hero unpins.
-    laptopRef.current.style.opacity = String(1 - clamp01((p - FADE_OUT[0]) / (FADE_OUT[1] - FADE_OUT[0])));
-    termRef.current.style.opacity = String(1 - clamp01((p - TYPE_FADE[0]) / (TYPE_FADE[1] - TYPE_FADE[0])));
+    laptopRef.current.style.opacity = String(1 - range(p, FADE_OUT));
+    screenRef.current.style.opacity = String(1 - range(p, WALLPAPER_FADE));
+
+    // The page behind the display: kept centred on it and scaled with it, and
+    // clipped to its shape so it only ever shows through the screen.
+    const x = g.cx + g.dx * lift;
+    const y = g.cy + g.dy * lift;
+    const w = g.sw * s;
+    const h = g.sh * s;
+    const fill = Math.min(1, Math.min(w / g.vw, h / g.visibleH) / SCREEN_COVER);
+    const inside = insideRef.current;
+    inside.style.transform = `translate3d(${x - g.vw / 2}px, ${y - g.visibleH / 2}px, 0) scale(${fill})`;
+    inside.style.opacity = String(range(p, CONTENT_IN));
+    const l = x - w / 2;
+    const t = y - h / 2;
+    const r = x + w / 2;
+    const b = y + h / 2;
+    const tuck = w * 0.014;
+    insideClipRef.current.style.clipPath = `polygon(${l}px ${t}px, ${r}px ${t}px, ${r - tuck}px ${b}px, ${l + tuck}px ${b}px)`;
     const text = textRef.current;
     const tf = clamp01(p / (LIFT_END * 0.7));
     text.style.opacity = String(1 - tf);
@@ -122,6 +151,21 @@ const PhoneHero = ({ progress, reduceMotion }) => {
       {/* lvh: the stage reaches the bottom of the screen even after Safari's
           toolbar collapses; the layout inside stays on the svh height. */}
       <div ref={stageRef} className="sticky top-0 h-lvh w-full overflow-hidden">
+        {/* Behind the laptop: the page "inside" the display, seen through its
+            cut-out screen once the terminal fades. */}
+        <div ref={insideClipRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+          <div
+            ref={insideRef}
+            className="absolute inset-x-0 top-0 flex h-svh origin-center flex-col items-center justify-center px-8 text-center opacity-0 will-change-transform"
+          >
+            <p className="text-[clamp(3rem,15vw,4.5rem)] font-semibold leading-none tracking-tighter text-slate-900">
+              Step <span className="text-indigo-600">inside</span>
+            </p>
+            <p className="mt-5 max-w-[16rem] text-base font-light text-slate-500">
+              Everything I&apos;ve built is in here. Keep scrolling.
+            </p>
+          </div>
+        </div>
         <div ref={frameRef} className="mx-auto flex h-svh w-full max-w-screen-xl flex-col px-6 pt-24">
           <div ref={textRef} className="relative will-change-transform">
             <p

@@ -118,14 +118,37 @@ const Navbar = () => {
           <span className="text-slate-900 font-semibold">{activeLabel}</span>
 
           <button
+            type="button"
             onClick={() => setMobileOpen((s) => !s)}
-            className="text-slate-600 hover:text-slate-900"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
+            className="relative h-[26px] w-[26px] text-slate-600 transition-[scale,color] duration-150 ease-out hover:text-slate-900 active:scale-90"
           >
-            {mobileOpen ? <HiX size={26} /> : <HiMenu size={26} />}
+            <HiMenu
+              size={26}
+              className={`absolute inset-0 transition-[opacity,rotate,scale] duration-150 ease-out ${
+                mobileOpen ? "rotate-90 scale-75 opacity-0" : "rotate-0 scale-100 opacity-100"
+              }`}
+            />
+            <HiX
+              size={26}
+              className={`absolute inset-0 transition-[opacity,rotate,scale] duration-150 ease-out ${
+                mobileOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-75 opacity-0"
+              }`}
+            />
           </button>
         </div>
 
-        {mobileOpen && (
+        {/* Always rendered so it can grow open (grid 0fr -> 1fr) instead of popping in. */}
+        <div
+          id="mobile-menu"
+          inert={!mobileOpen}
+          className={`grid transition-[grid-template-rows,opacity] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-[opacity] ${
+            mobileOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="min-h-0 overflow-hidden">
           <ul className="px-4 pb-4 flex flex-col gap-1">
             {links.map((link) => (
               <li key={link.id}>
@@ -149,7 +172,8 @@ const Navbar = () => {
               </li>
             ))}
           </ul>
-        )}
+          </div>
+        </div>
       </div>
 
       {/* ================= TABLET + DESKTOP ================= */}

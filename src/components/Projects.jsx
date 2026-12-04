@@ -8,75 +8,7 @@ import {
 import { ArrowUpRight, Plus } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 import { cn } from "../lib/utils";
-
-const projects = [
-  {
-    id: "01",
-    name: "Commons",
-    tagline: "Real-Time AI Moderation Gateway",
-    date: "Feb 2026",
-    image: "/projects/1.jpg",
-    metrics: ["~70% blocked in <10ms", "<20ms semantic search", "4-stage pipeline"],
-    points: [
-      "Architected a 4-stage, sub-second moderation pipeline with FastAPI and Node.js for real-time processing of concurrent, multilingual text and voice streams.",
-      "Engineered a deterministic Redis pre-filter with sliding-window rate limits and hard/soft keyword sets, intercepting ~70% of invalid traffic in under 10ms to cut LLM inference costs.",
-      "Integrated FAISS for sub-20ms semantic search against banned embeddings, cascading hard edge cases to a Groq LLM with strict confidence gating to prevent hallucinated blocks.",
-    ],
-    tech: ["React", "FastAPI", "Node.js", "Redis", "FAISS", "Celery", "PostgreSQL", "Sentence-Transformers"],
-    github: "https://github.com/Tanish-Arora-01/Common-Implementation",
-    demo: "https://common-i72m.vercel.app/",
-  },
-  {
-    id: "02",
-    name: "NeuroSense",
-    tagline: "AI-Powered Dementia Screening",
-    date: "Mar 2026",
-    image: "/projects/3.jpg",
-    metrics: ["89.5% ROC-AUC", "3-tier microservices", "OAuth + RBAC"],
-    points: [
-      "Architected a 3-tier microservice platform that merges cognitive metadata with acoustic speech features.",
-      "Extracted speech biomarkers with Vosk and Librosa and trained a scikit-learn model reaching 89.5% ROC-AUC.",
-      "Engineered a secure API gateway with OAuth and role-based access control.",
-      "Automated deployments with GitHub Actions and multi-stage Docker builds, securing the VPS behind a Cloudflare proxy tunnel.",
-    ],
-    tech: ["React", "Node.js", "FastAPI", "MongoDB", "Docker", "Scikit-learn", "Librosa", "Jest", "Pytest"],
-    github: "https://github.com/Tanish-Arora-01/NeuroSense",
-    demo: "https://neurosense.tanisharora.me/",
-  },
-  {
-    id: "03",
-    name: "Secure Plus",
-    tagline: "Privacy-Focused Document Redaction",
-    date: "Dec 2025",
-    image: "/projects/4.jpg",
-    metrics: ["PII detection", "Irreversible masking", "AWS ECS workers"],
-    points: [
-      "Developed a document processing engine with Python and OpenCV that detects and redacts sensitive PII such as PAN numbers, emails, and dates of birth.",
-      "Implemented irreversible Gaussian-blur masking on user-selected regions while preserving the original document layout.",
-      "Designed a scalable architecture where heavy image processing runs in containerized Python workers on AWS ECS.",
-    ],
-    tech: ["Python", "OpenCV", "Node.js", "AWS ECS", "Docker", "MERN Stack"],
-    github: "https://github.com/Tanish-Arora-01/SecurePlus",
-    demo: null,
-  },
-  {
-    id: "04",
-    name: "PulseGrid",
-    tagline: "AI-Powered Cognitive Load Tracking",
-    date: "Jan 2026",
-    image: "/projects/2.jpg",
-    metrics: ["Offline, privacy-first ML", "XGBoost + ARIMA", "Desktop app"],
-    points: [
-      "Built a cross-process telemetry system with Electron and Node.js that captures high-frequency keystroke and mouse activity, stored securely in SQLite.",
-      "Created a privacy-first, offline ML pipeline in Python and XGBoost that estimates cognitive fatigue from behavioural patterns.",
-      "Applied temporal feature engineering (rolling averages, lag features), isotonic regression for probability calibration, and ARIMA for forecasting.",
-      "Packaged the whole ML system into a standalone PyInstaller executable for offline deployment.",
-    ],
-    tech: ["Electron", "React", "Node.js", "Python", "XGBoost", "ARIMA", "SQLite", "PyInstaller"],
-    github: "https://github.com/Tanish-Arora-01/Pulse-Grid",
-    demo: null,
-  },
-];
+import { projects, SELECT_PROJECT_EVENT } from "../data/projects";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -196,7 +128,7 @@ const ProjectActions = ({ project }) => (
         href={project.github}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-transform hover:-translate-y-0.5 hover:bg-slate-800"
+        className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-[translate,scale,background-color] duration-150 ease-out hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.97]"
       >
         <FaGithub size={15} />
         View code
@@ -206,7 +138,7 @@ const ProjectActions = ({ project }) => (
           href={project.demo}
           target="_blank"
           rel="noreferrer"
-          className="group/demo inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_10px_25px_-12px_rgba(79,70,229,0.9)] transition-transform hover:-translate-y-0.5"
+          className="group/demo inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_10px_25px_-12px_rgba(79,70,229,0.9)] transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97]"
         >
           Live demo
           <ArrowUpRight className="h-4 w-4 transition-transform group-hover/demo:-translate-y-0.5 group-hover/demo:translate-x-0.5" />
@@ -323,6 +255,20 @@ const Projects = () => {
   };
   const [openId, setOpenId] = useState(projects[0].id); // mobile accordion
 
+  // Opened from elsewhere (e.g. a skill in the Skills section): select it on
+  // desktop and expand it on mobile.
+  useEffect(() => {
+    const onSelect = (e) => {
+      const id = e.detail?.id;
+      if (!projects.some((p) => p.id === id)) return;
+      setPreviewId(id);
+      setSelectedId(id);
+      setOpenId(id);
+    };
+    window.addEventListener(SELECT_PROJECT_EVENT, onSelect);
+    return () => window.removeEventListener(SELECT_PROJECT_EVENT, onSelect);
+  }, []);
+
   return (
     <section
       name="projects"
@@ -388,7 +334,7 @@ const Projects = () => {
                       onClick={() => toggleSelect(project.id)}
                       aria-pressed={isSelected}
                       title={isSelected ? "Click to deselect" : "Click to select"}
-                      className="group relative flex w-full cursor-pointer items-center gap-6 rounded-2xl px-5 py-5 text-left xl:py-6 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      className="group relative flex w-full cursor-pointer items-center gap-6 rounded-2xl px-5 py-5 text-left outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-indigo-500 active:scale-[0.985] xl:py-6"
                     >
                       {isActive && (
                         <motion.span
@@ -490,7 +436,7 @@ const Projects = () => {
                   onClick={() => setOpenId(open ? null : project.id)}
                   aria-expanded={open}
                   aria-controls={`project-panel-${project.id}`}
-                  className="flex w-full items-center gap-4 p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:p-6"
+                  className="flex w-full items-center gap-4 p-5 text-left outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-indigo-500 active:scale-[0.985] sm:p-6"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-2xl font-semibold tracking-[-0.04em] text-slate-900 sm:text-3xl">

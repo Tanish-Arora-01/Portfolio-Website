@@ -22,8 +22,9 @@ const SpotlightButton = ({ children, className = "", ...props }) => {
         backdrop-blur-md bg-white/60
         border border-black/10
         text-slate-900 font-semibold
-        transition-all duration-300
+        transition-[background-color,border-color,box-shadow,scale] duration-150 ease-out
         hover:bg-white/80 hover:border-black/20 hover:shadow-lg hover:shadow-indigo-500/10
+        active:scale-[0.97]
         ${className}
       `}
       {...props}

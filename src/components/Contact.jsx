@@ -1,7 +1,13 @@
 import React, { Suspense, lazy, useMemo, useRef, useState } from "react";
 import { FaPaperPlane } from "react-icons/fa";
 import { ArrowUp, ArrowUpRight, Check, Copy, MapPin, X } from "lucide-react";
-import { motion, AnimatePresence, useInView, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useAnimationControls,
+  useInView,
+  useReducedMotion,
+} from "framer-motion";
 import { animateScroll } from "react-scroll";
 
 // The 3D scene is code-split and only loaded when the section is close.
@@ -10,6 +16,9 @@ const ContactScene = lazy(() => import("./ContactScene"));
 const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY;
 const EMAIL = "tanisharora1105@gmail.com";
 const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_DRAWER = [0.32, 0.72, 0, 1];
+// The back sheet's resting pose (matches its translate/rotate classes below).
+const BACK_SHEET = { x: 6, y: 8, rotate: 1.25 };
 
 const links = [
   { label: "GitHub", handle: "Tanish-Arora-01", href: "https://github.com/Tanish-Arora-01" },
@@ -35,6 +44,9 @@ const Contact = () => {
   const [flash, setFlash] = useState(null);
   const [copied, setCopied] = useState(false);
   const [signature, setSignature] = useState("");
+  const [sent, setSent] = useState(false);
+  const frontSheet = useAnimationControls();
+  const backSheet = useAnimationControls();
 
   const today = useMemo(
     () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date()),
@@ -79,8 +91,12 @@ const Contact = () => {
 
       if (data.success) {
         showFlash("success", "Message sent. I'll get back to you soon.");
-        form.reset();
-        setSignature("");
+        setSent(true);
+        setTimeout(() => setSent(false), 2000);
+        await swapSheet(() => {
+          form.reset();
+          setSignature("");
+        });
       } else {
         showFlash("error", "That didn't go through. Please check your details and try again.");
       }
@@ -89,6 +105,22 @@ const Contact = () => {
       console.error("Form submit error:", err);
       showFlash("error", "Couldn't reach the server. Please try again.");
     }
+  };
+
+  // The written page lifts away and the sheet underneath becomes the new blank page.
+  const swapSheet = async (clear) => {
+    if (reduced) {
+      await frontSheet.start({ opacity: 0, transition: { duration: 0.15 } });
+      clear();
+      await frontSheet.start({ opacity: 1, transition: { duration: 0.15 } });
+      return;
+    }
+    await frontSheet.start({ y: -12, rotate: -1, opacity: 0, transition: { duration: 0.22, ease: EASE_OUT } });
+    clear();
+    backSheet.set({ opacity: 0 });
+    frontSheet.set({ ...BACK_SHEET, opacity: 1 });
+    backSheet.start({ opacity: 1, transition: { duration: 0.3, delay: 0.2, ease: EASE_OUT } });
+    await frontSheet.start({ x: 0, y: 0, rotate: 0, transition: { duration: 0.4, ease: EASE_DRAWER } });
   };
 
   const reveal = (delay = 0) => ({
@@ -156,7 +188,18 @@ const Contact = () => {
                     aria-label={copied ? "Email copied" : "Copy email address"}
                     className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-slate-500 transition-[color,background-color,transform] duration-150 ease-out hover:bg-slate-900/5 hover:text-slate-900 active:scale-[0.97]"
                   >
-                    {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                    <span className="relative h-4 w-4">
+                      <Copy
+                        className={`absolute inset-0 h-4 w-4 transition-[opacity,scale,filter] duration-150 ease-out ${
+                          copied ? "scale-75 opacity-0 blur-[2px]" : "scale-100 opacity-100 blur-0"
+                        }`}
+                      />
+                      <Check
+                        className={`absolute inset-0 h-4 w-4 text-emerald-600 transition-[opacity,scale,filter] duration-150 ease-out ${
+                          copied ? "scale-100 opacity-100 blur-0" : "scale-75 opacity-0 blur-[2px]"
+                        }`}
+                      />
+                    </span>
                     <span className="hidden sm:inline" aria-live="polite">
                       {copied ? "Copied" : "Copy"}
                     </span>
@@ -184,12 +227,14 @@ const Contact = () => {
             {/* Right: the letter */}
             <motion.div {...reveal(0.08)} className="relative lg:self-start">
               {/* A second sheet underneath, slightly askew */}
-              <div
+              <motion.div
                 aria-hidden="true"
+                animate={backSheet}
                 className="absolute inset-0 translate-x-1.5 translate-y-2 rotate-[1.25deg] rounded-md border border-slate-900/10 bg-white/70"
               />
 
-              <form
+              <motion.form
+                animate={frontSheet}
                 onSubmit={handleSubmit}
                 className="relative rounded-md border border-slate-900/10 bg-white px-6 py-8 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_24px_48px_-24px_rgba(15,23,42,0.25)] sm:px-10 sm:py-10"
               >
@@ -250,17 +295,32 @@ const Contact = () => {
 
                   <button
                     type="submit"
-                    disabled={loading}
-                    className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-slate-900 px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 ease-out hover:bg-indigo-600 active:scale-[0.97] disabled:cursor-wait disabled:opacity-70"
+                    disabled={loading || sent}
+                    aria-busy={loading}
+                    className={`group inline-flex h-12 items-center gap-2.5 rounded-full px-6 text-sm font-medium text-white transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] ${
+                      sent ? "bg-emerald-600" : "bg-slate-900 hover:bg-indigo-600"
+                    } ${loading ? "cursor-wait opacity-70" : ""}`}
                   >
-                    {loading ? "Sending…" : "Send note"}
-                    <FaPaperPlane
-                      size={13}
-                      className="transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    />
+                    <motion.span
+                      key={sent ? "sent" : loading ? "sending" : "idle"}
+                      initial={{ opacity: 0, filter: "blur(2px)" }}
+                      animate={{ opacity: 1, filter: "blur(0px)" }}
+                      transition={{ duration: 0.2, ease: EASE_OUT }}
+                      className="flex items-center gap-2.5"
+                    >
+                      {sent ? "Sent" : loading ? "Sending…" : "Send note"}
+                      {sent ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <FaPaperPlane
+                          size={13}
+                          className="transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                        />
+                      )}
+                    </motion.span>
                   </button>
                 </div>
-              </form>
+              </motion.form>
             </motion.div>
           </div>
 

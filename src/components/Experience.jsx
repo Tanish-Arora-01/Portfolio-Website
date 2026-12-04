@@ -156,7 +156,7 @@ const ExperienceRow = ({ experience, index, open, onToggle }) => {
             </span>
             <span
               className={cn(
-                "relative flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-500 sm:h-14 sm:w-14",
+                "relative flex h-11 w-11 items-center justify-center rounded-full border transition-[scale,rotate,background-color,border-color,color,box-shadow] duration-300 ease-out group-active:scale-95 group-active:duration-100 sm:h-14 sm:w-14",
                 open
                   ? "rotate-45 border-indigo-600 bg-indigo-600 text-white shadow-[0_12px_30px_-10px_rgba(79,70,229,0.8)]"
                   : "border-slate-900/15 bg-white text-slate-900 group-hover:scale-110 group-hover:border-indigo-500 group-hover:text-indigo-600"

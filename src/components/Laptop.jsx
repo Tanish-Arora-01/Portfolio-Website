@@ -1,14 +1,13 @@
-import React, { Suspense, useEffect, useRef } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Environment,
   useGLTF,
   useAnimations,
-  Html,
-  useTexture,
 } from "@react-three/drei";
 import * as THREE from "three";
+import { createTerminal } from "./laptopTerminal";
 
 /*
  * Scroll choreography, as fractions of the pinned hero track (0 → 1).
@@ -52,18 +51,17 @@ const _proj = new THREE.Vector3();
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const AXES = ["x", "y", "z"];
 
-function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
+function MacBookModel({ progress, screenContentRef, reduceMotion, pointer, onReady }) {
   const { scene, animations } = useGLTF("/macbook.glb");
   const { actions, names } = useAnimations(animations, scene);
   const groupRef = useRef();
   const rig = useRef(null);
   const camera = useThree((s) => s.camera);
 
-  const screenTexture = useTexture("/wallpaper.jpeg");
-  // If the image looks upside down, change this to false
-  screenTexture.flipY = true;
-  // The wallpaper is a regular sRGB image; without this it renders washed out.
-  screenTexture.colorSpace = THREE.SRGBColorSpace;
+  // The display shows a live terminal that types once the lid is open.
+  const terminal = useMemo(() => createTerminal({ reduceMotion }), [reduceMotion]);
+  useEffect(() => () => terminal.dispose(), [terminal]);
+  const screenTexture = terminal.texture;
 
   useEffect(() => {
     let screen = null;
@@ -152,6 +150,7 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
     rig.current.startPos = startPos;
     rig.current.startTarget = center.clone();
     camera.position.copy(startPos);
+    onReady?.();
     camera.lookAt(center);
 
     const action = actions[names[0]];
@@ -175,7 +174,9 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
       action.clampWhenFinished = true;
       action.setLoop(THREE.LoopOnce, 1);
     }
-  }, [actions, names, scene, camera, screenTexture]);
+    // Start typing once the lid is most of the way open.
+    terminal.start((rig.current.openTime ?? 1) * 700);
+  }, [actions, names, scene, camera, screenTexture, onReady, terminal]);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -297,8 +298,53 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer }) {
   );
 }
 
+/* Where the laptop rests before the dive, matching the lens shift in
+   MacBookModel, so the placeholder sits exactly where the model appears. */
+function restBox(W, H) {
+  const portrait = H > W;
+  const column = (Math.min(W, 1280) - 48) / 2;
+  const slotTop = PORTRAIT_TEXT_BOTTOM;
+  const slotBottom = H - PORTRAIT_CUE_SPACE;
+  const slot = Math.max(slotBottom - slotTop, H * 0.3);
+  const k = portrait
+    ? Math.min(1, slot / (H * REST_HEIGHT_RATIO), (W * 0.8) / (H * REST_WIDTH_RATIO))
+    : Math.min(1, REST_CANVAS_HEIGHT / H, column / (H * REST_WIDTH_RATIO));
+  const w = H * REST_WIDTH_RATIO * k;
+  const h = H * REST_HEIGHT_RATIO * k;
+  const cx = W / 2 + (portrait ? 0 : column / 2);
+  const cy = H / 2 + (portrait ? (slotTop + slotBottom) / 2 - H / 2 : 0);
+  return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
+}
+
+/* Quiet stand-in while the model and its lighting download. */
+const LaptopPlaceholder = ({ box, hidden }) => (
+  <div
+    aria-hidden="true"
+    style={box}
+    className={`absolute flex flex-col items-center transition-opacity duration-500 ease-out ${hidden ? "opacity-0" : "opacity-100"}`}
+  >
+    <div className="flex h-full w-full animate-pulse flex-col items-center motion-reduce:animate-none">
+      <div className="h-[62%] w-[82%] rounded-t-[14px] rounded-b-[4px] border-[6px] border-slate-900/15 bg-gradient-to-b from-white/80 to-indigo-100/70" />
+      <div className="h-[34%] w-full bg-slate-900/10 [clip-path:polygon(9%_0,91%_0,100%_100%,0_100%)]" />
+    </div>
+  </div>
+);
+
 const Laptop = ({ progress, screenContentRef, reduceMotion = false }) => {
   const wrapperRef = useRef(null);
+  const [ready, setReady] = useState(false);
+  const handleReady = useCallback(() => setReady(true), []);
+  const [box, setBox] = useState(null);
+
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    const measure = () => setBox(restBox(el.clientWidth, el.clientHeight));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const isInView = useInView(wrapperRef, { margin: "200px" });
   const pointer = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
 
@@ -312,7 +358,8 @@ const Laptop = ({ progress, screenContentRef, reduceMotion = false }) => {
   }, []);
 
   return (
-    <div ref={wrapperRef} className="pointer-events-none h-full w-full">
+    <div ref={wrapperRef} className="pointer-events-none relative h-full w-full">
+      {box && <LaptopPlaceholder box={box} hidden={ready} />}
       <Canvas
         frameloop={isInView ? "always" : "demand"}
         dpr={[1, 1.5]}
@@ -328,20 +375,13 @@ const Laptop = ({ progress, screenContentRef, reduceMotion = false }) => {
         <ambientLight intensity={0.5} />
         <directionalLight position={[-5, 10, 5]} intensity={1.5} />
 
-        <Suspense
-          fallback={
-            <Html center>
-              <div className="text-[#38bdf8] animate-pulse font-mono font-bold tracking-widest">
-                BOOTING...
-              </div>
-            </Html>
-          }
-        >
+        <Suspense fallback={null}>
           <MacBookModel
             progress={progress}
             screenContentRef={screenContentRef}
             reduceMotion={reduceMotion}
             pointer={pointer}
+            onReady={handleReady}
           />
         </Suspense>
       </Canvas>

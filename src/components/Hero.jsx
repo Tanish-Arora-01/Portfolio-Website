@@ -12,6 +12,7 @@ import { SiLeetcode } from "react-icons/si";
 import { HiArrowNarrowRight } from "react-icons/hi";
 import Laptop from "./Laptop";
 import SpotlightButton from "./SpotlightButton";
+import PhoneHero from "./PhoneHero";
 
 const Hero = () => {
   const [isDesktop, setIsDesktop] = useState(false);
@@ -78,7 +79,7 @@ const Hero = () => {
     <section
       ref={sectionRef}
       name="home"
-      className="relative h-svh w-full overflow-clip text-text laptop:h-[340svh] tablet-short:h-auto"
+      className="relative h-[190svh] w-full overflow-clip text-text laptop:h-[340svh] tablet-short:h-auto"
     >
       {/* Laptop Hero (tablets and up), pinned while scrolling: the laptop centres,
           then the camera dives into its screen, where the rest of the site continues. */}
@@ -129,7 +130,7 @@ const Hero = () => {
             style={{ animation: 'fadeSlideUp 0.6s ease forwards' }}
             className="opacity-0 text-sm font-medium text-indigo-600"
           >
-            Hi, my name is
+            Computer Science at VIT Chennai
           </p>
 
           <h1
@@ -150,10 +151,8 @@ const Hero = () => {
             style={{ animation: 'fadeSlideUp 0.7s ease forwards', animationDelay: '0.6s' }}
             className="opacity-0 text-slate-600 py-2 max-w-lg text-lg font-light mb-8 leading-relaxed"
           >
-            Computer Science Engineering student at{" "}
-            <span className="text-slate-900 font-medium">VIT Chennai</span>.
-            Passionate about Development, System Design, DevOps, scalable cloud
-            systems, and building minimalistic high-performance web experiences.
+            I build software end to end, from the interface you touch to the
+            APIs, data and cloud systems quietly running underneath it.
           </p>
 
           {/* NEW BUTTON FORMAT: Action Row */}
@@ -217,7 +216,7 @@ const Hero = () => {
         <div className="flex min-h-0 flex-1 items-center pb-10">
           <div className="relative">
             <p style={{ animation: "fadeSlideUp 0.6s ease forwards" }} className="mb-5 text-sm font-medium text-indigo-600 opacity-0">
-              Hi, my name is
+              Computer Science at VIT Chennai
             </p>
             <h1 style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.12s" }} className="max-w-2xl text-[clamp(5rem,11vw,8rem)] font-semibold leading-[0.78] tracking-[-0.09em] text-slate-900 opacity-0">
               Tanish
@@ -244,59 +243,8 @@ const Hero = () => {
         </div>
       </div>
 
-      {/* Phone Hero: a separate composition so the laptop is never loaded into the layout. */}
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-screen-xl flex-col px-6 pb-7 pt-24 md:hidden">
-        <div className="relative flex flex-1 flex-col justify-center py-8">
-          <p
-            style={{ animation: "fadeSlideUp 0.6s ease forwards" }}
-            className="mb-5 text-sm font-medium text-indigo-600 opacity-0"
-          >
-            Hi, my name is
-          </p>
-
-          <h1
-            style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.12s" }}
-            className="max-w-[20rem] text-[clamp(4.5rem,19vw,6.3rem)] font-semibold leading-[0.82] tracking-[-0.08em] text-slate-900 opacity-0"
-          >
-            Tanish
-            <span className="block text-indigo-600">Arora</span>
-          </h1>
-
-          <p
-            style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.24s" }}
-            className="mt-8 max-w-[18rem] border-l-2 border-indigo-500 pl-4 text-lg leading-relaxed text-slate-600 opacity-0"
-          >
-            Full Stack Developer building interfaces, APIs, data pipelines and
-            the cloud systems behind them.
-          </p>
-        </div>
-
-        <div
-          style={{ animation: "fadeSlideUp 0.7s ease forwards", animationDelay: "0.5s" }}
-          className="grid gap-4 opacity-0"
-        >
-          <Link to="projects" smooth duration={700}>
-            <SpotlightButton className="w-full justify-center px-5 py-4 text-sm font-medium">
-              View my work
-              <HiArrowNarrowRight className="ml-2" />
-            </SpotlightButton>
-          </Link>
-
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs">
-              Scroll to explore
-            </span>
-            <div className="flex items-center gap-4">
-              <a href="https://github.com/Tanish-Arora-01" target="_blank" rel="noreferrer" aria-label="GitHub" className="transition-colors hover:text-slate-900">
-                <FaGithub size={18} />
-              </a>
-              <a href="https://www.linkedin.com/in/tanish-arora-1105ta" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="transition-colors hover:text-slate-900">
-                <FaLinkedin size={18} />
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Phone Hero: a still of the laptop with a live screen; scrolling zooms into it. */}
+      <PhoneHero progress={progress} reduceMotion={reduceMotion} />
     </section>
   );
 };

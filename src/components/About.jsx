@@ -21,6 +21,28 @@ const principles = [
   },
 ];
 
+// Drop a portrait at src/assets/me.jpg (or .png / .webp) and it appears
+// beside the intro. Without one nothing renders and nothing is requested.
+const PHOTO = Object.values(
+  import.meta.glob("../assets/me.{jpg,jpeg,png,webp}", { eager: true, query: "?url", import: "default" })
+)[0];
+
+const Portrait = () => {
+  if (!PHOTO) return null;
+  return (
+    <figure className="w-24 shrink-0 sm:w-32">
+      <img
+        src={PHOTO}
+        alt="Tanish Arora"
+        width={256}
+        height={320}
+        decoding="async"
+        className="aspect-[4/5] w-full -rotate-2 rounded-2xl object-cover shadow-[0_18px_40px_-18px_rgba(49,46,129,0.45)] ring-1 ring-slate-900/10 transition-[rotate,scale] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] hover:rotate-0 hover:scale-[1.03] motion-reduce:transition-none"
+      />
+    </figure>
+  );
+};
+
 const About = () => {
   return (
     <section
@@ -56,8 +78,9 @@ const About = () => {
               <span className="block text-indigo-600">that hold up</span>
             </h2>
 
-            <div className="mt-12 flex max-w-xl gap-5 border-l-2 border-indigo-500 pl-5 sm:pl-7">
-              <p className="text-lg leading-relaxed text-slate-600 sm:text-xl">
+            <div className="mt-12 flex max-w-xl flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-8">
+              <Portrait />
+              <p className="border-l-2 border-indigo-500 pl-5 text-lg leading-relaxed text-slate-600 sm:pl-7 sm:text-xl">
                 I&apos;m Tanish, a Computer Science student at VIT Chennai. I like
                 taking complicated systems and turning them into products that
                 feel simple to use.

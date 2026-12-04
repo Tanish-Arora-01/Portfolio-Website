@@ -9,7 +9,8 @@ import * as THREE from "three";
  * - renders only while the section is on screen; DPR capped
  * - glides after the mouse with smooth, damped motion,
  *   noses toward where it is going and banks gently into turns
- * - with no mouse over the section (and on touch screens) it drifts lazily
+ * - on touch screens a tap on empty space calls it over for a moment
+ * - with no mouse over the section it drifts lazily
  *   around its spot in the layout
  * - leaves a thin dashed flight path that fades out
  */
@@ -121,17 +122,22 @@ function Plane({ sectionRef, anchorRef, pointer, reduced }) {
     const px = p.clientX - sec.left;
     const py = p.clientY - sec.top;
     const inside = p.active && px >= 0 && py >= 0 && px <= sec.width && py <= sec.height;
+    // Touch: a tap sends the plane to that spot for a moment (section coordinates,
+    // so it stays put while the page scrolls), then it drifts home again.
+    const tap = !inside && p.tap && performance.now() < p.tap.until ? p.tap : null;
+    const aimX = inside ? px : tap?.x;
+    const aimY = inside ? py : tap?.y;
     // At home it drifts lazily around the empty zone (touch screens stay here).
     const drift = reduced ? 0 : 1;
     let tx = homeX + Math.sin(s.time * 0.45) * (zone ? zone.width : 200) * 0.18 * drift;
     let ty = homeY + Math.sin(s.time * 0.9) * (zone ? zone.height : 120) * 0.12 * drift;
-    if (inside) {
-      const ddx = px - s.x;
-      const ddy = py - s.y;
+    if (inside || tap) {
+      const ddx = aimX - s.x;
+      const ddy = aimY - s.y;
       const d = Math.hypot(ddx, ddy);
       if (d > CURSOR_GAP) {
-        tx = px - (ddx / d) * CURSOR_GAP;
-        ty = py - (ddy / d) * CURSOR_GAP;
+        tx = aimX - (ddx / d) * CURSOR_GAP;
+        ty = aimY - (ddy / d) * CURSOR_GAP;
       } else {
         tx = s.x;
         ty = s.y;
@@ -242,10 +248,49 @@ function Plane({ sectionRef, anchorRef, pointer, reduced }) {
   );
 }
 
+const TAP_HOLD = 2600; // ms the plane stays at a tapped spot
+const TAP_SLOP = 10; // px a finger may move and still count as a tap
+const INTERACTIVE = "a, button, input, textarea, select, label, [role='button']";
+
 const ContactScene = ({ sectionRef, anchorRef, reduced }) => {
   const wrapperRef = useRef(null);
   const inView = useInView(wrapperRef, { margin: "100px" });
-  const pointer = useRef({ clientX: 0, clientY: 0, active: false });
+  const pointer = useRef({ clientX: 0, clientY: 0, active: false, tap: null });
+
+  // Touch screens have no cursor to follow: a tap on empty space calls the
+  // plane over instead. Scrolls and taps on fields or buttons are ignored.
+  useEffect(() => {
+    let down = null;
+    const onDown = (e) => {
+      if (e.pointerType !== "touch") return;
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, target: e.target };
+    };
+    const onUp = (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const start = down;
+      down = null;
+      const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (moved > TAP_SLOP || e.timeStamp - start.t > 500) return;
+      if (start.target instanceof Element && start.target.closest(INTERACTIVE)) return;
+      const sec = sectionRef.current?.getBoundingClientRect();
+      if (!sec) return;
+      const x = e.clientX - sec.left;
+      const y = e.clientY - sec.top;
+      if (x < 0 || y < 0 || x > sec.width || y > sec.height) return;
+      pointer.current.tap = { x, y, until: performance.now() + TAP_HOLD };
+    };
+    const onCancel = () => {
+      down = null;
+    };
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", onCancel, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+    };
+  }, [sectionRef]);
 
   useEffect(() => {
     // Mouse and pen arrive as pointer events; coordinates stay in

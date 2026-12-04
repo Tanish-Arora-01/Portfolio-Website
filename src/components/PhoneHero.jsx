@@ -32,6 +32,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) 
 
 const PhoneHero = ({ progress, reduceMotion }) => {
   const stageRef = useRef(null);
+  const frameRef = useRef(null);
   const laptopRef = useRef(null);
   const screenRef = useRef(null);
   const termRef = useRef(null);
@@ -71,12 +72,18 @@ const PhoneHero = ({ progress, reduceMotion }) => {
     const cx = x + w * (SCREEN.left + SCREEN.width / 2);
     const cy = y + h * (SCREEN.top + SCREEN.height / 2);
     const vw = stage.clientWidth;
-    const vh = stage.clientHeight;
+    // Centre on the area that is visible with the browser bars showing (svh),
+    // but cover the full height they can collapse to (the lvh stage), so no
+    // strip of the laptop is cut off when iOS Safari hides its toolbar.
+    const visibleH = frameRef.current.clientHeight;
+    const fullH = stage.clientHeight;
+    const targetY = visibleH / 2;
+    const reachY = Math.max(targetY, fullH - targetY) * 2;
     geo.current = {
       dx: vw / 2 - cx,
-      dy: vh / 2 - cy,
-      // Just past covering the viewport, so the bezel leaves the screen.
-      zoom: Math.max(vw / sw, vh / sh) * 1.08,
+      dy: targetY - cy,
+      // Just past covering the screen, so the bezel leaves it.
+      zoom: Math.max(vw / sw, reachY / sh) * 1.08,
     };
   };
 
@@ -112,8 +119,10 @@ const PhoneHero = ({ progress, reduceMotion }) => {
 
   return (
     <div className="relative z-10 h-full md:hidden">
-      <div ref={stageRef} className="sticky top-0 h-svh w-full overflow-hidden">
-        <div className="mx-auto flex h-full w-full max-w-screen-xl flex-col px-6 pt-24">
+      {/* lvh: the stage reaches the bottom of the screen even after Safari's
+          toolbar collapses; the layout inside stays on the svh height. */}
+      <div ref={stageRef} className="sticky top-0 h-lvh w-full overflow-hidden">
+        <div ref={frameRef} className="mx-auto flex h-svh w-full max-w-screen-xl flex-col px-6 pt-24">
           <div ref={textRef} className="relative will-change-transform">
             <p
               style={{ animation: "fadeSlideUp 0.6s ease forwards" }}

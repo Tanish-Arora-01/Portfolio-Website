@@ -16,10 +16,14 @@ import laptopStill from "../assets/laptop-still.webp";
   growing with the screen until it is the page. No WebGL.
 */
 
-// The display's corners in the still, as fractions of the image (measured
-// from the render). The bottom edge is a touch narrower: slight perspective.
-const SCREEN = { left: 0.12561, top: 0.0475, width: 0.74878, height: 0.48 };
-const SCREEN_CLIP = "polygon(0 0, 100% 0, 98.6% 100%, 1.4% 100%)";
+// The display in the still, as fractions of the image: measured edge to edge
+// from the render and grown 1px into the bezel, so the screen layer always
+// covers the cut-out (and the model's ragged pixels along the screen edge).
+// The bottom edge is a touch narrower: slight perspective.
+const SCREEN = { left: 0.124271, top: 0.04561, width: 0.750729, height: 0.483298 };
+const TUCK_LEFT = 0.01041; // bottom-left corner sits this far in (fraction of width)
+const TUCK_RIGHT = 0.01096;
+const SCREEN_CLIP = `polygon(0 0, 100% 0, ${(1 - TUCK_RIGHT) * 100}% 100%, ${TUCK_LEFT * 100}% 100%)`;
 
 // Scroll phases (0 = top of the hero, 1 = where it unpins).
 const LIFT_END = 0.32; // text fades and the laptop moves to the middle
@@ -124,8 +128,7 @@ const PhoneHero = ({ progress, reduceMotion }) => {
     const t = y - h / 2;
     const r = x + w / 2;
     const b = y + h / 2;
-    const tuck = w * 0.014;
-    insideClipRef.current.style.clipPath = `polygon(${l}px ${t}px, ${r}px ${t}px, ${r - tuck}px ${b}px, ${l + tuck}px ${b}px)`;
+    insideClipRef.current.style.clipPath = `polygon(${l}px ${t}px, ${r}px ${t}px, ${r - w * TUCK_RIGHT}px ${b}px, ${l + w * TUCK_LEFT}px ${b}px)`;
     const text = textRef.current;
     const tf = clamp01(p / (LIFT_END * 0.7));
     text.style.opacity = String(1 - tf);

@@ -30,6 +30,9 @@ const REST_HEIGHT_RATIO = 0.6;
 const PORTRAIT_TEXT_BOTTOM = 530;
 const PORTRAIT_CUE_SPACE = 100;
 const SCREEN_MESH = "Object_7";
+// How far the flattened display sits in front of its front-most corner, as a
+// fraction of its width (about 1/1000: invisible, but clear of the glass).
+const DISPLAY_LIFT = 0.001;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smoothstep = (a, b, v) => {
@@ -50,6 +53,35 @@ const _dir = new THREE.Vector3();
 const _proj = new THREE.Vector3();
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const AXES = ["x", "y", "z"];
+
+/*
+ * The model's display quad is slightly bent: two corners sit a hair behind
+ * the others, right on the black glass panel behind the display. Around the
+ * bottom-right corner the glass wins the depth test and shows as a ragged
+ * black wedge. Lay all four corners on the front-most one's plane, plus a
+ * margin far too small to see but enough to clear the glass.
+ */
+function flattenDisplay(geometry) {
+  if (geometry.userData.flattened) return;
+  const pos = geometry.attributes.position;
+  const nor = geometry.attributes.normal;
+  if (!pos || !nor) return;
+  // Facing direction from the vertex normals (they point out of the display).
+  const n = [nor.getX(0), nor.getY(0), nor.getZ(0)];
+  const axis = [0, 1, 2].reduce((best, i) => (Math.abs(n[i]) > Math.abs(n[best]) ? i : best), 0);
+  const dir = Math.sign(n[axis]) || 1;
+  geometry.computeBoundingBox();
+  const size = geometry.boundingBox.getSize(new THREE.Vector3());
+  const width = Math.max(size.x, size.y, size.z);
+  let front = -Infinity;
+  for (let i = 0; i < pos.count; i++) front = Math.max(front, pos.getComponent(i, axis) * dir);
+  const plane = (front + width * DISPLAY_LIFT) * dir;
+  for (let i = 0; i < pos.count; i++) pos.setComponent(i, axis, plane);
+  pos.needsUpdate = true;
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  geometry.userData.flattened = true;
+}
 
 function MacBookModel({ progress, screenContentRef, reduceMotion, pointer, onReady }) {
   const { scene, animations } = useGLTF("/macbook.glb");
@@ -111,6 +143,8 @@ function MacBookModel({ progress, screenContentRef, reduceMotion, pointer, onRea
         portal.renderOrder = -1;
         screen.add(portal);
       }
+
+      flattenDisplay(screen.geometry);
 
       // Work out the display's axes from its geometry: thinnest = normal,
       // longest = width, the remaining one = height.
@@ -363,7 +397,7 @@ const Laptop = ({ progress, screenContentRef, reduceMotion = false }) => {
       <Canvas
         frameloop={isInView ? "always" : "demand"}
         dpr={[1, 1.5]}
-        camera={{ position: [0, 1.4, 11], fov: 40, near: 0.01, far: 200 }}
+        camera={{ position: [0, 1.4, 11], fov: 40, near: 0.1, far: 200 }}
         gl={{
           antialias: true,
           alpha: true,
